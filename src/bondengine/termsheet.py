@@ -32,6 +32,19 @@ class Compounding(str, Enum):
     CONTINUOUS = "CONTINUOUS"
 
 
+class YieldMethod(str, Enum):
+    """How the fractional period up to the next coupon is discounted.
+
+    STREET   (1 + y/m) ** (r/s)       compound; ICMA / SIFMA street convention, Indian G-Secs
+    TREASURY 1 + (r/s) * y/m          simple interest; US Treasury auction formula,
+                                      31 CFR Part 356 Appendix B
+    The two agree when settlement falls on a coupon date (r/s = 1).
+    """
+
+    STREET = "STREET"
+    TREASURY = "TREASURY"
+
+
 Pct = Annotated[Decimal, Field(gt=0, le=1000)]
 
 
@@ -77,9 +90,12 @@ class TermSheet(_Frozen):
     settlement_days: Annotated[int, Field(ge=0, le=10)] = 1
     yield_compounding: Compounding = Compounding.PERIODIC
     yield_frequency: Literal[1, 2, 4, 12] | None = None
+    yield_method: YieldMethod = YieldMethod.STREET
 
     @model_validator(mode="after")
     def _check(self) -> TermSheet:
+        if self.yield_method is YieldMethod.TREASURY and self.yield_compounding is not Compounding.PERIODIC:
+            raise ValueError("the TREASURY yield method requires PERIODIC compounding")
         if self.maturity_date <= self.issue_date:
             raise ValueError("maturity_date must be after issue_date")
         if (self.maturity_date - self.issue_date).days > 365 * 101:

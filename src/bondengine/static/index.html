@@ -27,7 +27,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92
 .brand{font-size:30px;color:var(--ink);text-decoration:none;margin-right:auto}
 .brand i{color:var(--gold);font-style:normal}
 nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
-nav a{padding:10px 14px;border-radius:999px;text-decoration:none;color:var(--mute);font-weight:500;font-size:16px}
+nav a{padding:9px 12px;border-radius:999px;text-decoration:none;color:var(--mute);font-weight:500;font-size:15px}
 nav a:hover{color:var(--ink)}
 nav a[aria-current=page]{color:var(--acc);background:var(--card)}
 nav a.cta{background:var(--acc);color:var(--white);padding:12px 24px;font-weight:600;margin-left:8px}
@@ -104,6 +104,17 @@ ul.proof li{margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bars .fill{transition:none}}
 @media(max-width:900px){.grid,.charts,.cols{grid-template-columns:minmax(0,1fr)}.panel{order:2}.out{order:1}.brand{margin-right:0;width:100%}}
 @media(max-width:600px){nav a{padding:8px 10px;font-size:15px}nav a.cta{margin-left:0}.kicker{text-align:left;letter-spacing:.14em}.bars .b{grid-template-columns:minmax(0,1fr) 7em}.bars .track{grid-column:1/-1;grid-row:2}.slider{grid-template-columns:minmax(0,1fr) auto}.slider>span:first-child{display:none}table{font-size:13px}th,td{padding:7px 8px}}
+.stat b small{font-size:.45em;color:var(--mute);font-weight:600;margin-left:4px;white-space:nowrap}
+.stat b{white-space:normal}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.mcard h3{font-size:18px;margin:0 0 10px;font-family:Fraunces,Georgia,serif;font-weight:700}
+.mcard.wide{grid-column:1/-1}
+math[display=block]{margin:10px 0 14px;font-size:1.18em;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.work{background:var(--card);border-radius:12px;padding:12px 16px;font-variant-numeric:tabular-nums;line-height:1.75;margin:10px 0 0;max-width:none}
+.work b{color:var(--acc)}
+h3.sub{font-size:20px;margin:28px 0 10px;font-family:Fraunces,Georgia,serif}
+td.ok{color:var(--acc);font-weight:600}td.miss{color:var(--warn);font-weight:600}
+@media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -111,21 +122,21 @@ ul.proof li{margin-bottom:8px}
   <div class="bar">
     <a class="brand" href="#price">bondengine<i>.</i></a>
     <nav aria-label="Views">
-      <a href="#price">Price a bond</a><a href="#book">Sample book</a><a href="#perf">Performance</a><a href="#check">Correctness</a><a class="cta" href="#check">Run live check</a>
+      <a href="#price">Price a bond</a><a href="#math">Mathematics</a><a href="#real">Real data</a><a href="#book">Sample book</a><a href="#perf">Performance</a><a href="#check">Correctness</a><a class="cta" href="#real">Real-data proof</a>
     </nav>
   </div>
 </header>
 <section class="hero" aria-labelledby="htitle">
   <p class="kicker">Yubi campus challenge / Problem 1 / Bond pricing engine</p>
   <h1 id="htitle">High-Precision Bond Pricing Engine</h1>
-  <p class="lede">bondengine turns a bond's term sheet and a market quote into price, yield and risk, following each market's conventions exactly. Everything below is live: an exact 50-digit engine prices single bonds, a vectorised engine reprices whole books, and 148 automated tests hold the two together.</p>
+  <p class="lede">bondengine turns a bond's term sheet and a market quote into price, yield and risk, following each market's conventions exactly. Everything below is live and checked against official US Treasury and Reserve Bank of India auction results: an exact 50-digit engine prices single bonds, a vectorised engine reprices whole books, and an automated test suite holds the two together.</p>
   <div class="stats">
-    <div class="stat"><b>3.6M</b><span>bonds repriced per second on a 10-CPU laptop, flat from 20,000 to 1,000,000 bonds</span></div>
+    <div class="stat"><b>1,530</b><span>of 1,532 official US Treasury auction prices (2004–2026) reproduced to the 6th decimal</span></div>
+    <div class="stat"><b>18<wbr><small>/18</small></b><span>official RBI G-Sec auction prices matched within published precision; 17 yields to 4 decimals</span></div>
     <div class="stat"><b>1e-12</b><span>agreement with QuantLib 1.44 on price, yield, duration and convexity, across all seven day counts</span></div>
-    <div class="stat"><b>148</b><span>automated tests, including property checks on thousands of generated bonds and a 1,500-case soak</span></div>
-    <div class="stat"><b>0</b><span>differences in the exact engine's 50-digit output between x86_64 and ARM machines</span></div>
+    <div class="stat"><b>3.6M</b><span>bonds repriced per second on a 10-CPU laptop, flat from 20,000 to 1,000,000 bonds</span></div>
   </div>
-  <p class="statnote">Measured for the submission. The Performance and Correctness tabs re-run them on this machine.</p>
+  <p class="statnote">Measured for the submission. The Real data, Performance and Correctness tabs re-run them live on this machine.</p>
 </section>
 <main id="views">
 
@@ -166,6 +177,62 @@ ul.proof li{margin-bottom:8px}
   </div>
 </section>
 
+<section id="v-math" hidden>
+  <h2>The mathematics, worked on the bond you are pricing</h2>
+  <p class="lead2" id="mathlead">Every formula the engine uses, with this bond's own numbers substituted in. Change the bond or the yield on the Price tab and this page recomputes.</p>
+  <div class="mgrid">
+    <article class="card mcard"><h3>1. Accrued interest: the buyer pays for days already earned</h3>
+      <math display="block"><mi>AI</mi><mo>=</mo><mi>N</mi><mo>·</mo><mi>c</mi><mo>·</mo><mtext>DCF</mtext><mo stretchy="false">(</mo><msub><mi>d</mi><mtext>start</mtext></msub><mo>,</mo><msub><mi>d</mi><mtext>settle</mtext></msub><mo stretchy="false">)</mo></math>
+      <div id="m-dcf"></div>
+      <p class="work" id="m-ai"></p></article>
+    <article class="card mcard"><h3>2. Time to each payment: period fraction minus accrued fraction</h3>
+      <math display="block"><msub><mi>T</mi><mn>1</mn></msub><mo>=</mo><mtext>DCF</mtext><mo stretchy="false">(</mo><mtext>period</mtext><mo stretchy="false">)</mo><mo>−</mo><mtext>DCF</mtext><mo stretchy="false">(</mo><mtext>accrued</mtext><mo stretchy="false">)</mo></math>
+      <math display="block"><msub><mi>T</mi><mi>k</mi></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mtext>DCF</mtext><mo stretchy="false">(</mo><msub><mtext>period</mtext><mi>k</mi></msub><mo stretchy="false">)</mo></math>
+      <p class="note">The SIA / ICMA rule DSC = E − A. On 30/360 the day counts do not add up across dates (13 Mar→31 May is 78 days, 31 May→13 Jun is 13, the period is 90), so measuring T<sub>1</sub> directly would count settlement twice.</p>
+      <p class="work" id="m-t1"></p></article>
+    <article class="card mcard wide"><h3>3. Price: discount every cash flow at one yield</h3>
+      <math display="block"><msub><mi>P</mi><mtext>dirty</mtext></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mfrac><msub><mi>CF</mi><mi>k</mi></msub><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mfrac><mi>y</mi><mi>m</mi></mfrac><mo>)</mo></mrow><mrow><mi>m</mi><mspace width="0.1em"/><msub><mi>T</mi><mi>k</mi></msub></mrow></msup></mfrac><mspace width="1.6em"/><msub><mi>P</mi><mtext>clean</mtext></msub><mo>=</mo><msub><mi>P</mi><mtext>dirty</mtext></msub><mo>−</mo><mi>AI</mi></math>
+      <div id="m-treas" hidden><p class="note">This bond uses the US Treasury method (31 CFR 356, Appendix B): the fraction τ = m·T<sub>1</sub> of the current period is discounted with simple interest:</p>
+      <math display="block"><msub><mi>P</mi><mtext>dirty</mtext></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>τ</mi><mfrac><mi>y</mi><mi>m</mi></mfrac></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mfrac><msub><mi>CF</mi><mi>k</mi></msub><msup><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mfrac><mi>y</mi><mi>m</mi></mfrac><mo>)</mo></mrow><mrow><mi>m</mi><msub><mi>T</mi><mi>k</mi></msub><mo>−</mo><mi>τ</mi></mrow></msup></mfrac></math></div>
+      <div class="scroll" style="margin-top:12px"><table id="m-flows"></table></div></article>
+    <article class="card mcard"><h3>4. Yield: invert the price with Newton's method</h3>
+      <math display="block"><mi>f</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>−</mo><msup><mi>P</mi><mo>*</mo></msup><mspace width="1.2em"/><msub><mi>y</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>y</mi><mi>n</mi></msub><mo>−</mo><mfrac><mrow><mi>f</mi><mo stretchy="false">(</mo><msub><mi>y</mi><mi>n</mi></msub><mo stretchy="false">)</mo></mrow><mrow><msup><mi>f</mi><mo>′</mo></msup><mo stretchy="false">(</mo><msub><mi>y</mi><mi>n</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></math>
+      <p class="note">Price falls strictly (f′ &lt; 0) and curves upward (f″ &gt; 0) as yield rises, so the root is unique. Each Newton step roughly doubles the correct digits; a bisection bracket guarantees convergence.</p>
+      <div class="scroll"><table id="m-newton"></table></div></article>
+    <article class="card mcard"><h3>5. Risk: how far the price moves when the yield moves</h3>
+      <math display="block"><msub><mi>D</mi><mtext>mac</mtext></msub><mo>=</mo><mfrac><mn>1</mn><mi>P</mi></mfrac><mo>∑</mo><msub><mi>T</mi><mi>k</mi></msub><msub><mi>PV</mi><mi>k</mi></msub><mspace width="1em"/><msub><mi>D</mi><mtext>mod</mtext></msub><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mi>P</mi></mfrac><mfrac><mrow><mi>d</mi><mi>P</mi></mrow><mrow><mi>d</mi><mi>y</mi></mrow></mfrac><mspace width="1em"/><mi>C</mi><mo>=</mo><mfrac><mn>1</mn><mi>P</mi></mfrac><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>P</mi></mrow><mrow><mi>d</mi><msup><mi>y</mi><mn>2</mn></msup></mrow></mfrac></math>
+      <math display="block"><mfrac><mrow><mi>Δ</mi><mi>P</mi></mrow><mi>P</mi></mfrac><mo>≈</mo><mo>−</mo><msub><mi>D</mi><mtext>mod</mtext></msub><mi>Δ</mi><mi>y</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>C</mi><mspace width="0.1em"/><mi>Δ</mi><msup><mi>y</mi><mn>2</mn></msup><mspace width="1.2em"/><mtext>DV01</mtext><mo>=</mo><mo>−</mo><mfrac><mrow><mi>d</mi><mi>P</mi></mrow><mrow><mi>d</mi><mi>y</mi></mrow></mfrac><mo>×</mo><mn>0.0001</mn></math>
+      <p class="work" id="m-risk"></p></article>
+    <article class="card mcard"><h3>6. Market curve and Z-spread</h3>
+      <math display="block"><msub><mi>DF</mi><mi>n</mi></msub><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mfrac><msub><mi>c</mi><mi>n</mi></msub><mi>f</mi></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>&lt;</mo><mi>n</mi></mrow></munder><msub><mi>DF</mi><mi>i</mi></msub></mrow><mrow><mn>1</mn><mo>+</mo><mfrac><msub><mi>c</mi><mi>n</mi></msub><mi>f</mi></mfrac></mrow></mfrac><mspace width="1.2em"/><msub><mi>P</mi><mtext>dirty</mtext></msub><mo>=</mo><mo>∑</mo><msub><mi>CF</mi><mi>k</mi></msub><mspace width="0.1em"/><mi>DF</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mspace width="0.1em"/><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi><msub><mi>t</mi><mi>k</mi></msub></mrow></msup></math>
+      <p class="note">Each par yield is solved for its discount factor in closed form, so every input instrument reprices to exactly par. Between nodes the log discount factor is linear (flat forwards); the Z-spread z is the one constant shift that matches the market price.</p>
+      <p class="work" id="m-z"></p></article>
+    <article class="card mcard"><h3>7. Price elasticity of demand</h3>
+      <math display="block"><mi>ln</mi><mi>Q</mi><mo>=</mo><mi>a</mi><mo>−</mo><mi>ε</mi><mspace width="0.15em"/><mi>ln</mi><mfrac><mi>P</mi><msup><mi>P</mi><mo>*</mo></msup></mfrac><mspace width="1.2em"/><msub><mi>P</mi><mtext>opt</mtext></msub><mo>=</mo><msup><mi>P</mi><mo>*</mo></msup><mfrac><mi>ε</mi><mrow><mi>ε</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mspace width="1.2em"/><msub><mi>ε</mi><mi>y</mi></msub><mo>=</mo><mi>ε</mi><mo>·</mo><msub><mi>D</mi><mtext>mod</mtext></msub><mo>·</mo><mi>y</mi></math>
+      <p class="note">Fitted by least squares with robust (HC1) standard errors on trade data. No public trade-size data is available, so the fit below uses simulated fills with a known ε = 60 around this bond's price, to show the estimator recovers it.</p>
+      <p class="work" id="m-demand"></p></article>
+  </div>
+</section>
+
+<section id="v-real" hidden>
+  <h2>Checked against official prices from the US Treasury and the Reserve Bank of India</h2>
+  <p class="lead2">Real auctions, real securities, published prices and yields. The engine prices each one from its term sheet and the official yield (or solves the yield from the official price) and compares digit by digit. Data was downloaded with <code>scripts/fetch_real_data.py</code> and is stored, with its sources, in <code>data/real/</code>.</p>
+  <div class="stats" id="rstats" style="max-width:none;margin:0 0 24px"></div>
+  <div class="card" style="margin-bottom:24px"><h3 style="font-size:18px;margin:0 0 6px">What the real data taught the engine</h3>
+    <p>Priced with the market's street convention, new US Treasury issues matched exactly but almost every reopening missed by a few millionths. The cause: the Treasury's official formula (31 CFR 356, Appendix B) discounts the partial first period with simple interest, 1 + (r/s)·y/2, not compound interest, and rounds the dirty price and the accrued interest separately to six decimals. Both rules are now in the engine (<code>yield_method: TREASURY</code>). Indian G-Secs use the street convention on 30/360, which matched RBI's published yields as it was.</p></div>
+  <h3 class="sub">Indian Government Securities: RBI auction results</h3>
+  <div class="scroll"><table id="rbitbl"><tbody><tr><td>Loading…</td></tr></tbody></table></div>
+  <h3 class="sub">US Treasury notes and bonds: most recent auctions</h3>
+  <p class="note" id="ustnote"></p>
+  <div class="scroll" style="max-height:440px"><table id="usttbl"><tbody><tr><td>Loading…</td></tr></tbody></table></div>
+  <div class="cols" style="margin-top:24px">
+    <div class="card"><h3 style="font-size:18px;margin:0 0 4px">US Treasury curve, official par yields and bootstrapped zero rates</h3>
+      <p class="note" id="curvenote"></p>
+      <div class="fig"><svg id="curvesvg" role="img" aria-label="Official US Treasury par yields and the zero rates bootstrapped from them, by maturity"></svg></div></div>
+    <div class="card"><h3 style="font-size:18px;margin:0 0 4px">Sources</h3><ul class="proof" id="sources"></ul></div>
+  </div>
+</section>
+
 <section id="v-book" hidden>
   <h2>Thirteen bonds, every convention, priced in one pass</h2>
   <p class="lead2">The sample evaluation book (illustrative quotes and curves, settlement <span id="bset"></span>). Z-spreads are over each currency's bootstrapped par curve. Click a bond to open it.</p>
@@ -193,7 +260,7 @@ ul.proof li{margin-bottom:8px}
   </div>
   <div id="cout" class="card"></div>
   <div class="cols" style="margin-top:24px">
-    <div class="card"><h3 style="font-size:18px;margin:0 0 6px">What the automated suite proves (148 tests)</h3>
+    <div class="card"><h3 style="font-size:18px;margin:0 0 6px">What the automated suite proves (156 tests)</h3>
       <ul class="proof">
         <li>Yield, then price, then yield returns the same yield to 1e-25.</li>
         <li>Price strictly falls and curves upward as yield rises; duration and convexity match finite differences.</li>
@@ -230,7 +297,7 @@ async function api(path, body) {
   return j;
 }
 
-const S = {sample: null, ts: null, mode: "price", base: null, last: null, py: null, seq: 0, seed: null};
+const S = {sample: null, real: null, ts: null, curve: null, item: null, mode: "price", base: null, last: null, py: null, seq: 0, seed: null};
 
 /* ---------- price view ---------- */
 function setMode(m) {
@@ -241,19 +308,31 @@ function setMode(m) {
 $("mPrice").onclick = () => { if (S.last) $("qval").value = f(S.last.clean_price, 4).replace(/,/g, ""); setMode("price"); };
 $("mYield").onclick = () => { if (S.last) $("qval").value = (S.last.yield * 100).toFixed(4); setMode("yield"); };
 
-function loadPreset(id) {
-  const ts = S.sample.termsheets.find(t => t.id === id);
+function loadPreset(key) {
+  $("preset").value = key;
+  if (key.startsWith("real:")) {
+    const it = S.real.items[Number(key.slice(5))];
+    S.item = it;
+    $("tsjson").value = JSON.stringify(it.termsheet, null, 2);
+    $("settle").value = it.settlement;
+    setMode("price"); $("qval").value = it.clean_price;
+    S.curve = it.termsheet.currency === "USD" ? S.real.curves.USD : null;
+    return;
+  }
+  const id = key.slice(7), ts = S.sample.termsheets.find(t => t.id === id);
   const q = S.sample.quotes.find(x => x.id === id) || {};
+  S.item = null;
   $("tsjson").value = JSON.stringify(ts, null, 2);
-  $("preset").value = id;
+  $("settle").value = S.sample.settlement;
+  S.curve = S.sample.curves[ts.currency] || null;
   if (q.clean_price !== undefined) { setMode("price"); $("qval").value = q.clean_price; }
   else { setMode("yield"); $("qval").value = (q.yield * 100).toFixed(4); }
 }
 
+function curveBody(c) { return c ? {curve: {tenors: c.tenors, par_yields: c.par_yields, frequency: c.frequency}} : {}; }
 function request(extra) {
   const ts = JSON.parse($("tsjson").value);
-  const c = S.sample && S.sample.curves[ts.currency || "INR"];
-  return Object.assign({termsheet: ts, settlement: $("settle").value, include_flows: true}, c ? {curve: c} : {}, extra);
+  return Object.assign({termsheet: ts, settlement: $("settle").value, include_flows: true}, curveBody(S.curve), extra);
 }
 
 async function priceIt() {
@@ -282,7 +361,11 @@ async function priceIt() {
 function show(r) {
   S.last = {...r, yield: Number(r.yield), clean_price: Number(r.clean_price)};
   $("bname").textContent = S.ts.id;
-  $("bdesc").textContent = S.ts.description ? `${S.ts.description}. Matures ${S.ts.maturity_date}.` : `${f(S.ts.coupon_rate * 100, 3)}% coupon, ${S.ts.day_count}, matures ${S.ts.maturity_date}.`;
+  let d = S.ts.description ? `${S.ts.description}. Matures ${S.ts.maturity_date}.` : `${f(S.ts.coupon_rate * 100, 3)}% coupon, ${S.ts.day_count}, matures ${S.ts.maturity_date}.`;
+  if (S.item && S.item.termsheet.id === S.ts.id && Math.abs(Number($("qval").value) - Number(S.item.clean_price)) < 1e-9 && S.mode === "price")
+    d += ` Official auction price ${S.item.clean_price} at an official yield of ${S.item.official_yield_pct}%; the engine solves ${f(r.yield * 100, 4)}%.`;
+  if (S.curve && S.curve.date) d += ` Z-spread over the official US Treasury curve of ${S.curve.date}.`;
+  $("bdesc").textContent = d;
   const items = [
     ["Clean price", f(r.clean_price, 4), "hero2"],
     ["Yield", f(r.yield * 100, 4) + "%"],
@@ -299,6 +382,7 @@ function show(r) {
   const pv = r.cash_flows.reduce((a, c) => a + Number(c.present_value), 0);
   $("pvsum").textContent = `Present values add up to ${f(pv, 4)}, the dirty price.`;
   drawCF(); drawPY();
+  if (location.hash === "#math") renderMath();
 }
 
 let timer = null;
@@ -387,7 +471,7 @@ async function book() {
 }
 $("booktbl").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) openBond(tr.dataset.id); });
 $("booktbl").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-id]"); if (tr && e.key === "Enter") openBond(tr.dataset.id); });
-function openBond(id) { loadPreset(id); $("settle").value = S.sample.settlement; location.hash = "price"; priceIt(); }
+function openBond(id) { loadPreset("sample:" + id); location.hash = "price"; priceIt(); }
 
 /* ---------- performance ---------- */
 $("brun").onclick = async () => {
@@ -436,29 +520,115 @@ async function check(seed) {
 $("crun").onclick = () => check(null);
 $("crerun").onclick = () => check(S.seed);
 
+
+/* ---------- mathematics ---------- */
+const MF = (inner) => `<math display="block">${inner}</math>`;
+const DCF = {
+  "30/360": MF('<mtext>DCF</mtext><mo>=</mo><mfrac><mrow><mn>360</mn><mo stretchy="false">(</mo><msub><mi>Y</mi><mn>2</mn></msub><mo>−</mo><msub><mi>Y</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>+</mo><mn>30</mn><mo stretchy="false">(</mo><msub><mi>M</mi><mn>2</mn></msub><mo>−</mo><msub><mi>M</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>+</mo><mo stretchy="false">(</mo><msub><mi>D</mi><mn>2</mn></msub><mo>−</mo><msub><mi>D</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow><mn>360</mn></mfrac>') + '<p class="note">30/360 (ISDA bond basis, used for Indian G-Secs): if D₁ = 31 set it to 30; if D₂ = 31 and D₁ = 30, set D₂ to 30.</p>',
+  "ACT/ACT ICMA": MF('<mtext>DCF</mtext><mo>=</mo><mfrac><mrow><msub><mi>d</mi><mn>2</mn></msub><mo>−</mo><msub><mi>d</mi><mn>1</mn></msub></mrow><mrow><mi>f</mi><mo>·</mo><mo stretchy="false">(</mo><msub><mi>R</mi><mn>2</mn></msub><mo>−</mo><msub><mi>R</mi><mn>1</mn></msub><mo stretchy="false">)</mo></mrow></mfrac>') + '<p class="note">ACT/ACT ICMA (US Treasuries): actual days over f times the actual days in the coupon reference period [R₁, R₂]. A regular period is exactly 1/f.</p>',
+  "ACT/365F": MF('<mtext>DCF</mtext><mo>=</mo><mfrac><mrow><msub><mi>d</mi><mn>2</mn></msub><mo>−</mo><msub><mi>d</mi><mn>1</mn></msub></mrow><mn>365</mn></mfrac>'),
+  "ACT/360": MF('<mtext>DCF</mtext><mo>=</mo><mfrac><mrow><msub><mi>d</mi><mn>2</mn></msub><mo>−</mo><msub><mi>d</mi><mn>1</mn></msub></mrow><mn>360</mn></mfrac>'),
+  "ACT/ACT ISDA": MF('<mtext>DCF</mtext><mo>=</mo><munder><mo>∑</mo><mtext>years</mtext></munder><mfrac><mtext>days in that year</mtext><mrow><mn>365</mn><mtext> or </mtext><mn>366</mn></mrow></mfrac>'),
+};
+DCF["30E/360"] = DCF["30/360"].replace("30/360 (ISDA bond basis, used for Indian G-Secs): if D₁ = 31 set it to 30; if D₂ = 31 and D₁ = 30, set D₂ to 30.", "30E/360 (Eurobond basis): any 31st becomes the 30th.");
+DCF["30/360 US"] = DCF["30/360"].replace("30/360 (ISDA bond basis, used for Indian G-Secs): if D₁ = 31 set it to 30; if D₂ = 31 and D₁ = 30, set D₂ to 30.", "30/360 US (SIA): as bond basis, plus last-of-February rules.");
+const fracDec = fr => { const [a, b] = String(fr).split("/").map(Number); return b ? a / b : a; };
+
+async function renderMath() {
+  if (!S.ts || !S.last) { $("mathlead").textContent = "Price a bond first."; return; }
+  try {
+    const body = Object.assign({termsheet: S.ts, settlement: $("settle").value, clean_price: String(S.last.clean_price)}, curveBody(S.curve));
+    const x = await api("/v1/explain", body), P = x.period;
+    $("mathlead").textContent = `Worked on ${x.id}, settling ${x.settlement}, at a clean price of ${f(x.clean, 4)}. Change the bond or the yield on the Price tab and this page recomputes.`;
+    $("m-dcf").innerHTML = DCF[x.day_count] || "";
+    const rate = f(fracDec(P.rate) * 100, 4) + "%";
+    const dcfTxt = x.day_count === "ACT/ACT ICMA" ? `${P.days_accrued} actual days ÷ (${x.frequency} × ${P.ref_days_actual}-day reference period) = ${P.accrued_fraction}` : `${P.days_accrued} of ${P.days_in_period} days on ${x.day_count} = ${P.accrued_fraction}`;
+    $("m-ai").innerHTML = x.ex_coupon
+      ? `Trading <b>ex-coupon</b>: the record date has passed, so the buyer owes back the interest from settlement to ${esc(P.end)}. AI = <b>${f(x.accrued, 6)}</b>.`
+      : `Current period ${esc(P.start)} → ${esc(P.end)}. DCF = ${esc(dcfTxt)}.<br>AI = ${esc(f(fracDec(P.notional), 2))} × ${rate} × ${esc(P.accrued_fraction)} = <b>${f(x.accrued, 6)}</b>`;
+    $("m-t1").innerHTML = x.ex_coupon ? `T₁ = ${esc(P.time_to_next)} years.` : `T₁ = ${esc(P.period_fraction)} − ${esc(P.accrued_fraction)} = ${esc(P.time_to_next)} = <b>${f(fracDec(P.time_to_next), 6)}</b> years, then one ${x.frequency ? (1 / x.frequency).toFixed(2).replace(/0$/, "") : ""}-year step per regular period.`;
+    $("m-treas").hidden = x.yield_method !== "TREASURY";
+    if (x.tau) $("m-treas").querySelector("p").innerHTML = `This bond uses the US Treasury method (31 CFR 356, Appendix B): the fraction τ = m·T<sub>1</sub> = ${f(x.tau, 6)} of the current period is discounted with simple interest:`;
+    const fl = x.flows, show = fl.length <= 8 ? fl.map((r, i) => [i, r]) : [...fl.slice(0, 5).map((r, i) => [i, r]), null, [fl.length - 1, fl[fl.length - 1]]];
+    $("m-flows").innerHTML = `<thead><tr><th>k</th><th>Paid on</th><th>Cash flow CF<sub>k</sub></th><th>Time T<sub>k</sub> (years)</th><th>Discount factor</th><th>Present value</th></tr></thead><tbody class="num">` +
+      show.map(e => e ? `<tr><td>${e[0] + 1}</td><td>${esc(e[1].date)}</td><td>${f(e[1].amount, 4)}</td><td>${f(e[1].t, 6)}</td><td>${f(e[1].df, 8)}</td><td>${f(e[1].pv, 6)}</td></tr>` : `<tr><td>⋮</td><td colspan="5" class="l note">${fl.length - 6} more payments</td></tr>`).join("") +
+      `<tr><td colspan="5" class="l"><b>Σ present values = dirty price</b> at y = ${f(x.yield * 100, 6)}%</td><td><b>${f(x.dirty, 6)}</b></td></tr><tr><td colspan="5" class="l">− accrued interest = <b>clean price</b></td><td><b>${f(x.clean, 6)}</b></td></tr></tbody>`;
+    $("m-newton").innerHTML = `<thead><tr><th>n</th><th>y<sub>n</sub> (%)</th><th>P(y<sub>n</sub>) − P*</th><th>Step</th></tr></thead><tbody class="num">` +
+      x.newton.map(r => `<tr><td>${r.n}</td><td>${(Number(r.y) * 100).toFixed(12)}</td><td>${esc(r.price_error)}</td><td class="l">${esc(r.step)}</td></tr>`).join("") + "</tbody>";
+    if (!x.newton.length) $("m-newton").innerHTML = "<tbody><tr><td class='l'>Quoted on yield, so no solve was needed. Quote a clean price on the Price tab to see the iterations.</td></tr></tbody>";
+    const R = x.risk;
+    $("m-risk").innerHTML = `D<sub>mac</sub> = <b>${f(R.macaulay, 4)}</b> years · D<sub>mod</sub> = <b>${f(R.modified, 4)}</b> · C = <b>${f(R.convexity, 2)}</b> · DV01 = <b>${f(R.dv01, 5)}</b> per 100<br>If the yield rises by 100bp: duration alone predicts ${f(R.taylor_first_order, 4)}%, adding convexity gives ${f(R.taylor_second_order, 4)}%, full repricing gives <b>${f(R.taylor_actual, 4)}%</b>.`;
+    $("m-z").innerHTML = x.z_spread_bp !== undefined ? `Z-spread of this bond over ${S.curve && S.curve.date ? "the official US Treasury par curve of " + esc(S.curve.date) : "the sample curve"}: <b>${f(x.z_spread_bp, 2)} bp</b>.` : "No market curve for this bond's currency in the data, so no Z-spread is shown.";
+    const Dm = x.demand;
+    $("m-demand").innerHTML = `Fitted ε = <b>${f(Dm.elasticity, 2)}</b> (95% interval ${f(Dm.ci95[0], 2)} to ${f(Dm.ci95[1], 2)}; true value 60). Revenue-optimal price = ${f(x.clean, 4)} × ${f(Dm.optimal_markup, 5)} = <b>${f(Dm.optimal_price, 4)}</b>. Demand elasticity to yield ε<sub>y</sub> = ${f(Dm.elasticity, 2)} × ${f(R.modified, 3)} × ${f(x.yield, 5)} = <b>${f(Dm.yield_elasticity, 2)}</b>.`;
+  } catch (e) { $("mathlead").textContent = e.message; }
+}
+
+/* ---------- real data ---------- */
+async function loadReal() {
+  try {
+    const r = await api("/v1/real/summary"), T = r.treasury, B = r.rbi, C = r.us_curve;
+    $("rstats").innerHTML = `<div class="stat"><b>${T.exact_to_published_digit.toLocaleString()}<wbr><small>/${T.auctions.toLocaleString()}</small></b><span>US Treasury auctions, ${esc(T.first_auction.slice(0, 4))}–${esc(T.last_auction.slice(0, 4))}: official price reproduced to the 6th decimal. The rest are within ${esc(T.max_abs_difference)}.</span></div>
+      <div class="stat"><b>${B.price_within_published_precision}<small>/${B.observations}</small></b><span>RBI G-Sec auction prices matched within the published precision; ${B.yield_matches_4dp} implied yields match RBI to all 4 decimals.</span></div>
+      <div class="stat"><b>${esc(new Date(C.date + "T00:00:00Z").toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"}))}</b><span>official US Treasury par yield curve, bootstrapped into zero rates for the Z-spreads of the real US bonds</span></div>`;
+    $("rbitbl").innerHTML = `<thead><tr><th class="l">Security</th><th class="l">Price type</th><th>Auction</th><th>Settles</th><th>Official price</th><th>Official yield %</th><th>Engine yield %</th><th>Difference</th><th>Match</th><th class="l">Source</th></tr></thead><tbody class="num">` +
+      B.rows.map(o => `<tr><td class="l"><b>${esc(o.security)}</b></td><td class="l">${esc(o.kind)}</td><td>${esc(o.auction_date)}</td><td>${esc(o.settlement)}</td><td>${esc(o.official_price)}</td><td>${esc(o.official_yield_pct)}</td><td>${Number(o.engine_yield_pct).toFixed(4)}</td><td>${Number(o.yield_difference_pct).toFixed(6)}</td><td class="${o.yield_matches_4dp ? "ok" : "note"}">${o.yield_matches_4dp ? "exact" : "within price rounding"}</td><td class="l" style="white-space:nowrap"><a href="${esc(o.result_url)}" target="_blank" rel="noopener">RBI release</a></td></tr>`).join("") + "</tbody>";
+    $("ustnote").textContent = `The 40 most recent of ${T.auctions.toLocaleString()} auctions. "Engine" is our price at the official yield, rounded the Treasury's way. The ${T.not_exact.length} non-exact cases are exact half-cent ties in the 7th decimal of accrued interest, listed at the end.`;
+    const urow = o => `<tr><td class="l"><b>${esc(o.cusip)}</b><span class="desc">${esc(o.security)}</span></td><td>${esc(o.auction_date)}</td><td>${esc(o.reopening)}</td><td>${esc(o.official_yield_pct)}</td><td>${esc(o.official_price)}</td><td>${esc(o.engine_price)}</td><td class="${o.exact ? "ok" : "miss"}">${o.exact ? "exact" : esc(o.difference)}</td></tr>`;
+    $("usttbl").innerHTML = `<thead><tr><th class="l">CUSIP</th><th>Auction</th><th>Reopening</th><th>High yield %</th><th>Official price</th><th>Engine price</th><th>Match</th></tr></thead><tbody class="num">` + T.latest.map(urow).join("") + T.not_exact.map(urow).join("") + "</tbody>";
+    $("curvenote").textContent = `Par yields as published for ${C.date}; zero rates are continuously compounded.`;
+    S.curveData = C; drawCurve();
+    $("sources").innerHTML = `<li>US Treasury auctions: TreasuryDirect securities API, retrieved ${esc(T.retrieved_utc)}.</li><li>US par yield curve: home.treasury.gov daily par yield curve CSV.</li><li>Indian G-Secs: Reserve Bank of India press releases (auction announcements for dates, auction results for prices and yields), retrieved ${esc(B.retrieved_utc)}; each row links its release.</li><li>Rebuild everything with <code>uv run python scripts/fetch_real_data.py</code>; hashes are stored in <code>data/real/</code>.</li>`;
+  } catch (e) { $("rstats").textContent = "Real data unavailable: " + e.message; }
+}
+function drawCurve() {
+  const s = $("curvesvg"), C = S.curveData; if (!C) return;
+  const W = s.clientWidth, H = s.clientHeight, m = {l: 46, r: 16, t: 14, b: 30};
+  if (W < 50 || H < 50) return;
+  const xs = C.tenors, ser = [["par", C.par_yields, "var(--mute)"], ["zero", C.zero_rates, "var(--acc)"]];
+  const all = [...C.par_yields, ...C.zero_rates].map(v => v * 100), lo = Math.floor(Math.min(...all) * 4) / 4, hi = Math.ceil(Math.max(...all) * 4) / 4;
+  const X = t => m.l + Math.sqrt(t / 30) * (W - m.l - m.r), Y = v => m.t + (hi - v * 100) / (hi - lo) * (H - m.t - m.b);
+  let g = "";
+  for (let v = lo; v <= hi + 1e-9; v += 0.25) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v / 100)}" y2="${Y(v / 100)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y(v / 100) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+  for (const t of [0.25, 1, 2, 5, 10, 20, 30]) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${t < 1 ? "3M" : t + "Y"}</text>`;
+  for (const [name, ys, col] of ser) {
+    g += `<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${xs.map((t, i) => X(t) + "," + Y(ys[i])).join(" ")}"/>`;
+    g += xs.map((t, i) => `<circle cx="${X(t)}" cy="${Y(ys[i])}" r="3.5" fill="${col}"/>`).join("");
+    g += `<text x="${X(30) - 6}" y="${Y(ys[ys.length - 1]) + (name === "zero" ? -10 : 18)}" text-anchor="end" style="fill:${col}">${name === "zero" ? "zero rate" : "par yield"}</text>`;
+  }
+  s.innerHTML = g;
+}
+
 /* ---------- routing and boot ---------- */
-const views = {price: "v-price", book: "v-book", perf: "v-perf", check: "v-check"};
+const views = {price: "v-price", math: "v-math", real: "v-real", book: "v-book", perf: "v-perf", check: "v-check"};
 function route() {
   const h = (location.hash || "#price").slice(1), v = views[h] ? h : "price";
   for (const [k, id] of Object.entries(views)) $(id).hidden = k !== v;
   document.querySelectorAll("nav a:not(.cta)").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
   if (v === "price") { drawCF(); drawPY(); }
   if (v === "check" && !S.checked) { S.checked = true; check(null); }
+  if (v === "math") renderMath();
+  if (v === "real" && !S.realShown) { S.realShown = true; loadReal(); }
   if (v === "perf" && !S.benched) { S.benched = true; $("bn").value = "2000"; $("bs").value = "10"; $("brun").click(); }
 }
 window.addEventListener("hashchange", () => { route(); $("views").scrollIntoView(); });
 $("qform").addEventListener("submit", e => { e.preventDefault(); priceIt(); });
 $("preset").addEventListener("change", () => { loadPreset($("preset").value); priceIt(); });
-const ro = new ResizeObserver(() => { drawCF(); drawPY(); });
-ro.observe($("cfsvg")); ro.observe($("pysvg"));
+$("settle").addEventListener("change", () => { S.item = null; });
+const ro = new ResizeObserver(() => { drawCF(); drawPY(); drawCurve(); });
+ro.observe($("cfsvg")); ro.observe($("pysvg")); ro.observe($("curvesvg"));
 
 (async () => {
   route();
   try {
-    S.sample = await api("/v1/sample");
-    $("preset").innerHTML = S.sample.termsheets.map(t => `<option value="${esc(t.id)}">${esc(t.id)}</option>`).join("");
-    $("settle").value = S.sample.settlement;
-    loadPreset(S.sample.termsheets[0].id);
+    const [smp, real] = await Promise.all([api("/v1/sample"), api("/v1/real/book").catch(() => ({items: [], curves: {}}))]);
+    S.sample = smp; S.real = real;
+    const realOpts = real.items.map((it, i) => `<option value="real:${i}">${esc(it.label)}</option>`).join("");
+    const so = smp.termsheets.map(t => `<option value="sample:${esc(t.id)}">${esc(t.id)}</option>`).join("");
+    $("preset").innerHTML = (realOpts ? `<optgroup label="Real bonds, official auction prices">${realOpts}</optgroup>` : "") + `<optgroup label="Illustrative sample book">${so}</optgroup>`;
+    let start = "sample:" + smp.termsheets[0].id, best = "";
+    real.items.forEach((it, i) => { if (it.termsheet.currency === "INR" && it.settlement + it.termsheet.maturity_date.slice(0, 4) > best && it.termsheet.maturity_date < "2050") { best = it.settlement + it.termsheet.maturity_date.slice(0, 4); start = "real:" + i; } });
+    loadPreset(start);
     await priceIt();
     book();
   } catch (e) { $("perr").textContent = "Could not load the sample book: " + e.message; }

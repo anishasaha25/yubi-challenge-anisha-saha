@@ -1,0 +1,406 @@
+{
+ "source": "Reserve Bank of India press releases (auction announcements and results)",
+ "retrieved_utc": "2026-12-05T18:31:50Z",
+ "conventions": "Indian G-Sec: 30/360, semi-annual coupons on the maturity day, semi-annual yield",
+ "securities": [
+  {
+   "maturity_date": "2028-06-30",
+   "coupon_pct": "5.91",
+   "name": "5.91% GS 2028",
+   "issue_date": "2025-06-30",
+   "issue_source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60695"
+  },
+  {
+   "maturity_date": "2029-08-17",
+   "coupon_pct": "6.20",
+   "name": "6.20% GS 2029",
+   "issue_date": "2026-08-17",
+   "issue_source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63330"
+  },
+  {
+   "maturity_date": "2033-08-17",
+   "coupon_pct": "6.57",
+   "name": "6.57% GS 2033",
+   "issue_date": "2026-08-17",
+   "issue_source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63330"
+  },
+  {
+   "maturity_date": "2035-05-05",
+   "coupon_pct": "6.33",
+   "name": "6.33% GS 2035",
+   "issue_date": null
+  },
+  {
+   "maturity_date": "2041-07-27",
+   "coupon_pct": "7.06",
+   "name": "7.06% GS 2041",
+   "issue_date": "2026-07-27",
+   "issue_source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63197"
+  },
+  {
+   "maturity_date": "2055-08-18",
+   "coupon_pct": "7.24",
+   "name": "7.24% GS 2055",
+   "issue_date": null
+  },
+  {
+   "maturity_date": "2056-04-27",
+   "coupon_pct": "7.50",
+   "name": "7.50% GOI SGrB 2056",
+   "issue_date": null
+  },
+  {
+   "maturity_date": "2056-09-15",
+   "coupon_pct": "7.63",
+   "name": "7.63% GS 2056",
+   "issue_date": "2026-09-15",
+   "issue_source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63539"
+  },
+  {
+   "maturity_date": "2076-01-19",
+   "coupon_pct": "7.43",
+   "name": "7.43% GS 2076",
+   "issue_date": null
+  }
+ ],
+ "observations": [
+  {
+   "security_as_published": "5.91% GS 2028",
+   "kind": "cut-off",
+   "price": "100.27",
+   "yield_pct": "5.8061",
+   "auction_date": "2025-07-25",
+   "settlement_date": "2025-07-28",
+   "maturity_date": "2028-06-30",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60899",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60872",
+   "security": "5.91% GS 2028"
+  },
+  {
+   "security_as_published": "5.91% GS 2028",
+   "kind": "weighted-average",
+   "price": "100.29",
+   "yield_pct": "5.7986",
+   "auction_date": "2025-07-25",
+   "settlement_date": "2025-07-28",
+   "maturity_date": "2028-06-30",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60899",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60872",
+   "security": "5.91% GS 2028"
+  },
+  {
+   "security_as_published": "6.33% GS 2035",
+   "kind": "cut-off",
+   "price": "99.95",
+   "yield_pct": "6.3352",
+   "auction_date": "2025-07-25",
+   "settlement_date": "2025-07-28",
+   "maturity_date": "2035-05-05",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60899",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60872",
+   "security": "6.33% GS 2035"
+  },
+  {
+   "security_as_published": "6.33% GS 2035",
+   "kind": "weighted-average",
+   "price": "99.97",
+   "yield_pct": "6.3325",
+   "auction_date": "2025-07-25",
+   "settlement_date": "2025-07-28",
+   "maturity_date": "2035-05-05",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60899",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60872",
+   "security": "6.33% GS 2035"
+  },
+  {
+   "security_as_published": "New GS 2041",
+   "kind": "cut-off",
+   "price": "100.00",
+   "yield_pct": "7.0600",
+   "auction_date": "2026-07-24",
+   "settlement_date": "2026-07-27",
+   "maturity_date": "2041-07-27",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63227",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63197",
+   "security": "7.06% GS 2041"
+  },
+  {
+   "security_as_published": "New GS 2041",
+   "kind": "weighted-average",
+   "price": "100.05",
+   "yield_pct": "7.0540",
+   "auction_date": "2026-07-24",
+   "settlement_date": "2026-07-27",
+   "maturity_date": "2041-07-27",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63227",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63197",
+   "security": "7.06% GS 2041"
+  },
+  {
+   "security_as_published": "7.43% GS 2076",
+   "kind": "cut-off",
+   "price": "97.55",
+   "yield_pct": "7.6212",
+   "auction_date": "2026-07-24",
+   "settlement_date": "2026-07-27",
+   "maturity_date": "2076-01-19",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63227",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63197",
+   "security": "7.43% GS 2076"
+  },
+  {
+   "security_as_published": "7.43% GS 2076",
+   "kind": "weighted-average",
+   "price": "97.67",
+   "yield_pct": "7.6116",
+   "auction_date": "2026-07-24",
+   "settlement_date": "2026-07-27",
+   "maturity_date": "2076-01-19",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63227",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63197",
+   "security": "7.43% GS 2076"
+  },
+  {
+   "security_as_published": "New GS 2029",
+   "kind": "new-issue coupon",
+   "price": null,
+   "yield_pct": "6.20",
+   "auction_date": "2026-08-14",
+   "settlement_date": "2026-08-17",
+   "maturity_date": "2029-08-17",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63368",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63330",
+   "security": "6.20% GS 2029"
+  },
+  {
+   "security_as_published": "New GS 2033",
+   "kind": "new-issue coupon",
+   "price": null,
+   "yield_pct": "6.57",
+   "auction_date": "2026-08-14",
+   "settlement_date": "2026-08-17",
+   "maturity_date": "2033-08-17",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63368",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63330",
+   "security": "6.57% GS 2033"
+  },
+  {
+   "security_as_published": "7.24% GS 2055",
+   "kind": "cut-off",
+   "price": "98.66",
+   "yield_pct": "7.3523",
+   "auction_date": "2026-08-14",
+   "settlement_date": "2026-08-17",
+   "maturity_date": "2055-08-18",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63368",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63330",
+   "security": "7.24% GS 2055"
+  },
+  {
+   "security_as_published": "7.50% GOI SGrB 2056",
+   "kind": "cut-off",
+   "price": "102.19",
+   "yield_pct": "7.3169",
+   "auction_date": "2026-08-14",
+   "settlement_date": "2026-08-17",
+   "maturity_date": "2056-04-27",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63368",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63330",
+   "security": "7.50% GOI SGrB 2056"
+  },
+  {
+   "security_as_published": "7.06% GS 2041",
+   "kind": "cut-off",
+   "price": "96.18",
+   "yield_pct": "7.4898",
+   "auction_date": "2026-10-09",
+   "settlement_date": "2026-10-12",
+   "maturity_date": "2041-07-27",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63775",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63730",
+   "security": "7.06% GS 2041"
+  },
+  {
+   "security_as_published": "7.43% GS 2076",
+   "kind": "cut-off",
+   "price": "95.33",
+   "yield_pct": "7.8015",
+   "auction_date": "2026-10-09",
+   "settlement_date": "2026-10-12",
+   "maturity_date": "2076-01-19",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63775",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63730",
+   "security": "7.43% GS 2076"
+  },
+  {
+   "security_as_published": "6.20% GS 2029",
+   "kind": "cut-off",
+   "price": "98.05",
+   "yield_pct": "6.9960",
+   "auction_date": "2026-11-27",
+   "settlement_date": "2026-11-30",
+   "maturity_date": "2029-08-17",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64055",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64029",
+   "security": "6.20% GS 2029"
+  },
+  {
+   "security_as_published": "6.57% GS 2033",
+   "kind": "cut-off",
+   "price": "96.30",
+   "yield_pct": "7.2736",
+   "auction_date": "2026-11-27",
+   "settlement_date": "2026-11-30",
+   "maturity_date": "2033-08-17",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64055",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64029",
+   "security": "6.57% GS 2033"
+  },
+  {
+   "security_as_published": "7.63% GS 2056",
+   "kind": "cut-off",
+   "price": "98.03",
+   "yield_pct": "7.7996",
+   "auction_date": "2026-11-27",
+   "settlement_date": "2026-11-30",
+   "maturity_date": "2056-09-15",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64055",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64029",
+   "security": "7.63% GS 2056"
+  },
+  {
+   "security_as_published": "7.50% GOI SGrB 2056",
+   "kind": "cut-off",
+   "price": "96.86",
+   "yield_pct": "7.7721",
+   "auction_date": "2026-11-27",
+   "settlement_date": "2026-11-30",
+   "maturity_date": "2056-04-27",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64055",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64029",
+   "security": "7.50% GOI SGrB 2056"
+  },
+  {
+   "security_as_published": "7.06% GS 2041",
+   "kind": "cut-off",
+   "price": "95.78",
+   "yield_pct": "7.5394",
+   "auction_date": "2026-12-04",
+   "settlement_date": "2026-12-07",
+   "maturity_date": "2041-07-27",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64121",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64083",
+   "security": "7.06% GS 2041"
+  },
+  {
+   "security_as_published": "7.43% GS 2076",
+   "kind": "cut-off",
+   "price": "94.16",
+   "yield_pct": "7.9009",
+   "auction_date": "2026-12-04",
+   "settlement_date": "2026-12-07",
+   "maturity_date": "2076-01-19",
+   "result_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64121",
+   "announcement_url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64083",
+   "security": "7.43% GS 2076"
+  }
+ ],
+ "pages": [
+  {
+   "prid": 60695,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60695",
+   "sha256": "169c9873e8ca3520d0b596d742c51c87965a84de719ac59cf4780cf4246a199d",
+   "title": "Date : Jun 23, 2025 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 60872,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60872",
+   "sha256": "37bba5604e72719ec9feaf529182b50d9513ccb34fd7967de51aa4282212ae9a",
+   "title": "Date : Jul 21, 2025 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 63197,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63197",
+   "sha256": "aaa345faa523e9ad57da97c1be1591fa00544b512eee47d308c822609b73a79a",
+   "title": "Date : Jul 20, 2026 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 63330,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63330",
+   "sha256": "0234e5174588ee4e85925f6d9811321c582ff22fab2c1f966fd04b50acf6b4a0",
+   "title": "Date : Aug 10, 2026 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 63539,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63539",
+   "sha256": "0ae20e37937ad32eafd1f2cf36df79d24b62e7fd4b615715b246eec3f4b28f54",
+   "title": "Date : Sep 07, 2026 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 63730,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63730",
+   "sha256": "1a3846ff96bbb02e59a5e84a1b229fd40ddaa79a11c5ad80576c004e06468a59",
+   "title": "Date : Oct 05, 2026 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 64029,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64029",
+   "sha256": "f689140758616499341231251d5944403424421b5c968eeb85e4ae7c89bae450",
+   "title": "Date : Nov 23, 2026 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 64083,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64083",
+   "sha256": "48c5f3401c18affc13e87555b730b5069bbd48c0fcfe2918aa36dc8692bfdfd4",
+   "title": "Date : Nov 30, 2026 Auction of Government of India Dated Securities Government of India (GoI) has announced th"
+  },
+  {
+   "prid": 60899,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=60899",
+   "sha256": "b737066e74076202b984501d7c0fd8b8dec727857e580b0d6439d551e59c95f2",
+   "title": "Date : Jul 25, 2025 Government Stock - Full Auction Results (Amount in \u20b9 Crore) Auction Results 5.91% GS 2028 "
+  },
+  {
+   "prid": 63227,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63227",
+   "sha256": "489b133595c4a3d4dffd21a686fe05c3a4a79f8d3000ce4310f81011501b4c6f",
+   "title": "Date : Jul 24, 2026 Government Stock - Full Auction Results (Amount in \u20b9 Crore) Auction Results New GS 2041 7."
+  },
+  {
+   "prid": 63368,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63368",
+   "sha256": "44b1518cb8a49289562c0e7d08239709df98747505a0dccd95ef673b97752c10",
+   "title": "Date : Aug 14, 2026 Government Stock - Auction Results: Cut-off New GS 2029 New GS 2033 7.24% GS 2055 7.50% GO"
+  },
+  {
+   "prid": 63775,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63775",
+   "sha256": "9bc80bae7123e404babe621fe820aa4c731e1efd0d0567cb1f500265526a233b",
+   "title": "Date : Oct 09, 2026 Government Stock - Full Auction Results (Amount in \u20b9 Crore) Auction Results 7.06% GS 2041 "
+  },
+  {
+   "prid": 64055,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64055",
+   "sha256": "425a52dc46eb420a2fb4a75ef6b165aa75e0a2d6595755b1419b6fbc0e0ec632",
+   "title": "Date : Nov 27, 2026 Government Stock - Auction Results: Cut-off 6.20% GS 2029 6.57% GS 2033 7.63% GS 2056 7.50"
+  },
+  {
+   "prid": 64056,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64056",
+   "sha256": "b4ea5a06b7880e0809a7bfa6b0384f809084a99f6cd20b1fac1e0b9e421722ca",
+   "title": "Date : Nov 27, 2026 Government Stock - Full Auction Results (Amount in \u20b9 Crore) Auction Results 6.20% GS 2029 "
+  },
+  {
+   "prid": 64121,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64121",
+   "sha256": "f199157b0743753af5edd5c421c994df22e460c4d6a5bc3e956b3b7ae3812f15",
+   "title": "Date : Dec 04, 2026 Government Stock - Auction Results: Cut-off 7.06% GS 2041 7.43% GS 2076 I. Notified Amount"
+  },
+  {
+   "prid": 64122,
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64122",
+   "sha256": "296328e6ef105c12201cfdca5374fb3158081e121cd3fb8e2c7c3371b8d536b0",
+   "title": "Date : Dec 04, 2026 Government Stock - Full Auction Results (Amount in \u20b9 Crore) Auction Results 7.06% GS 2041 "
+  }
+ ]
+}

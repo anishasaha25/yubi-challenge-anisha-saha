@@ -180,3 +180,123 @@ _NUMERIC = frozenset(
         "yield_to_worst",
     }
 )
+
+
+def _fr(x) -> str:
+    """A Fraction as 'a/b' (or 'a' when whole)."""
+    return str(x.numerator) if x.denominator == 1 else f"{x.numerator}/{x.denominator}"
+
+
+def _s(x, nd: int = 10) -> str:
+    return str(round(Decimal(x), nd))
+
+
+def explain(
+    ts: TermSheet,
+    settlement: date,
+    *,
+    clean_price: Decimal | str | None = None,
+    yield_: Decimal | str | None = None,
+    curve: ZeroCurve | None = None,
+) -> dict:
+    """Every intermediate number behind one price, for the Mathematics view."""
+    from fractions import Fraction
+
+    from .conventions.daycount import day_count, year_fraction
+    from .demand import fit_constant_elasticity, simulate_rfqs, yield_elasticity_of_demand
+    from .termsheet import YieldMethod
+
+    if (clean_price is None) == (yield_ is None):
+        raise ValueError("provide exactly one of clean_price or yield")
+    bond = Bond(ts)
+    fs = bond.flows(settlement)
+    cur = next(p for p in bond.periods if p.accrual_start <= settlement < p.accrual_end)
+    dc = ts.day_count
+    acc_frac = year_fraction(dc, cur.accrual_start, settlement, cur.ref_start, cur.ref_end)
+    k = pricing._Kernel.of(fs)
+    trace: list = []
+    if clean_price is not None:
+        target = pricing.CTX.add(pricing.to_decimal(str(clean_price)), k.accrued)
+        guess = pricing.to_decimal(ts.coupon_rate) if ts.coupon_rate > 0 else Decimal("0.05")
+        y = k.solve(target, guess, trace)
+    else:
+        y = pricing.to_decimal(str(yield_))
+    a = pricing.analytics(bond, settlement, y)
+    flows = pricing.cash_flows(bond, settlement, y)
+    dy = Decimal("0.01")
+    actual = pricing.dirty_price(bond, settlement, y + dy) / a.dirty - 1
+    first = -a.modified_duration * dy
+    second = first + a.convexity * dy * dy / 2
+
+    prices, fairs, qty = simulate_rfqs(400, elasticity=60.0, fair_value=float(a.clean), seed=11)
+    dm = fit_constant_elasticity(prices, fairs, qty)
+
+    out = {
+        "id": ts.id,
+        "settlement": settlement.isoformat(),
+        "day_count": dc.value,
+        "frequency": ts.frequency,
+        "m": fs.frequency,
+        "yield_method": ts.yield_method.value,
+        "compounding": ts.yield_compounding.value,
+        "coupon_rate": str(ts.coupon_rate),
+        "period": {
+            "start": cur.accrual_start.isoformat(),
+            "end": cur.accrual_end.isoformat(),
+            "ref_start": cur.ref_start.isoformat(),
+            "ref_end": cur.ref_end.isoformat(),
+            "regular": cur.regular,
+            "rate": _fr(cur.rate),
+            "notional": _fr(cur.notional),
+            "days_accrued": day_count(dc, cur.accrual_start, settlement),
+            "days_in_period": day_count(dc, cur.accrual_start, cur.accrual_end),
+            "ref_days_actual": (cur.ref_end - cur.ref_start).days,
+            "accrued_fraction": _fr(acc_frac),
+            "period_fraction": _fr(cur.accrual_fraction),
+            "time_to_next": _fr(cur.accrual_fraction - acc_frac) if not fs.ex_coupon else _fr(fs.times[0]),
+        },
+        "ex_coupon": fs.ex_coupon,
+        "accrued": _s(a.accrued),
+        "tau": _s(k.tau) if ts.yield_method is YieldMethod.TREASURY else None,
+        "flows": [
+            {
+                "date": f.payment_date.isoformat(),
+                "amount": _s(f.amount, 6),
+                "t": _s(f.time, 8),
+                "df": _s(f.discount_factor, 10),
+                "pv": _s(f.present_value, 8),
+            }
+            for f in flows
+        ],
+        "yield": _s(y, 12),
+        "dirty": _s(a.dirty),
+        "clean": _s(a.clean),
+        "newton": [
+            {"n": i, "y": _s(t["y"], 16), "price_error": f"{float(t['price_error']):.3e}", "step": t["step"]}
+            for i, t in enumerate(trace)
+        ],
+        "risk": {
+            "macaulay": _s(a.macaulay_duration, 8),
+            "modified": _s(a.modified_duration, 8),
+            "convexity": _s(a.convexity, 6),
+            "dv01": _s(a.dv01, 8),
+            "taylor_dy": "0.01",
+            "taylor_actual": _s(actual * 100, 6),
+            "taylor_first_order": _s(first * 100, 6),
+            "taylor_second_order": _s(second * 100, 6),
+        },
+        "demand": {
+            "simulated": True,
+            "elasticity": round(dm.elasticity, 3),
+            "ci95": [round(dm.ci95[0], 3), round(dm.ci95[1], 3)],
+            "optimal_markup": round(dm.optimal_markup(), 6),
+            "optimal_price": round(float(a.clean) * dm.optimal_markup(), 4),
+            "yield_elasticity": round(
+                yield_elasticity_of_demand(dm.elasticity, float(a.modified_duration), float(y)), 3
+            ),
+        },
+    }
+    if curve is not None:
+        out["z_spread_bp"] = round(z_spread(bond, settlement, curve, float(a.clean)) * 1e4, 4)
+    del Fraction
+    return out

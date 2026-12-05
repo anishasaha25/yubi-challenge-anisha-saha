@@ -63,7 +63,7 @@ def test_duration_and_convexity_match_finite_differences(bs, y):
     assert abs(fd_conv - a.convexity) <= D("1e-6") * max(D(1), a.convexity)
 
 
-@given(bond_settlement(compounding=False), yields)
+@given(bond_settlement(compounding=False, yield_methods=("STREET",)), yields)
 def test_macaulay_modified_relation(bs, y):
     ts, s = bs
     b = Bond(ts)
@@ -165,7 +165,7 @@ def test_any_positive_price_has_a_unique_yield(bs, clean):
 def test_continuous_and_periodic_agree_at_equivalent_rates(bs, y):
     """(1 + y/m)^m = e^r  =>  identical prices: compounding is applied consistently."""
     ts, s = bs
-    assume(ts.yield_compounding is Compounding.PERIODIC)
+    assume(ts.yield_compounding is Compounding.PERIODIC and ts.yield_method.value == "STREET")
     m = D(ts.compounding_frequency)
     r = m * pricing.CTX.ln(1 + y / m)
     cont = Bond(ts.model_copy(update={"yield_compounding": Compounding.CONTINUOUS}))

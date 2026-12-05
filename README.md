@@ -11,6 +11,16 @@ bondengine takes a bond term sheet and market data and returns clean and dirty p
 
 The tests prove that the two engines agree with each other (to 1e-9 or better) and with **QuantLib 1.44** as an independent oracle, across every supported convention.
 
+**Checked against real market data.** The engine reproduces official figures from two sovereign issuers:
+
+| Source | What is checked | Result |
+|---|---|---|
+| **US Treasury** auctions (TreasuryDirect API), all 1,532 fixed-rate Note and Bond auctions from Sep 2004 to Nov 2026 | Price each bond at its official high yield and compare with the officially published price (6 decimals) | **1,530 exact to the last digit**; the other 2 are within 0.000001 (exact half-unit ties) |
+| **Reserve Bank of India** G-Sec auction results (public press releases), 18 price/yield pairs across 9 securities, 2028–2076 maturities, including a sovereign green bond | Solve the yield from the official price; price at the official yield | **18 / 18 within published precision**; 17 yields match RBI to all 4 decimals |
+| **US Treasury** daily par yield curve | Bootstrapped into a zero curve; every input reprices to par | Used for Z-spreads of the real US bonds |
+
+Matching the Treasury taught the engine something: Treasury auction prices use **simple** interest for the partial first period (31 CFR 356, Appendix B), not the compound street convention. That is now a term-sheet option (`yield_method: TREASURY`). See [Real market data](#real-market-data).
+
 ---
 
 ## One-command run
@@ -20,7 +30,7 @@ make run            # docker build (pinned) + test suite + sample book + benchma
 ```
 
 This builds the pinned image and runs `scripts/run_all.sh`:
-1. The full test suite: 148 tests, covering unit, invariant, QuantLib oracle and API tests. The property tests run on about 3,000 generated bonds.
+1. The full test suite: 156 tests, covering unit, invariant, QuantLib oracle and API tests. The property tests run on about 3,000 generated bonds.
 2. Prices the sample evaluation book in `data/sample/` and writes `out/report.json`.
 3. Runs the benchmarks and writes `out/bench.json`.
 
@@ -43,14 +53,38 @@ make serve            # then open http://127.0.0.1:8000
 make docker-serve     # same, from the production Docker image
 ```
 
-A single page served by the API itself, with no build step and no extra dependencies. It has four views:
+A single page served by the API itself, with no build step and no extra dependencies. It opens on a real Government of India bond at its latest official RBI auction price. It has six views:
 
 | View | What it shows |
 |---|---|
-| **Price a bond** | Choose any sample bond or edit its term sheet as JSON; quote a clean price or a yield. Shows the full analytics, a **yield slider** that reprices live, a **cash-flow chart** (each payment and its present value, which add up to the dirty price), a **price–yield curve** with the duration tangent (the gap is convexity), and the coupon schedule with the current period highlighted. |
+| **Price a bond** | Choose a real bond (RBI G-Secs and recent US Treasuries at their official auction prices) or an illustrative sample bond, or edit the term sheet as JSON; quote a clean price or a yield. Shows the full analytics, a **yield slider** that reprices live, a **cash-flow chart** (each payment and its present value, which add up to the dirty price), a **price–yield curve** with the duration tangent (the gap is convexity), and the coupon schedule with the current period highlighted. |
+| **Mathematics** | Every formula the engine uses (day count, accrued interest, time to each payment, price, Newton yield solve, duration and convexity, curve bootstrap and Z-spread, demand elasticity), worked with the selected bond's own numbers, including each Newton iteration. Formulas are native MathML, so it works offline. |
+| **Real data** | The US Treasury and RBI validations above, row by row, each RBI row linked to its official press release, plus the official US par curve and its bootstrapped zero rates. |
 | **Sample book** | All 13 sample bonds priced, with yield-to-worst and Z-spreads over each currency's bootstrapped curve. Click a row to open it. |
 | **Performance** | Runs the real benchmark on the machine, live. |
 | **Correctness** | Generates fresh random bonds across every convention and checks the exact engine (yield round trip) and the vectorised engine against it, live; a new seed each run, or re-run a seed. |
+
+---
+
+## Real market data
+
+```bash
+uv run bondengine realdata --rows 5          # run both validations from data/real/
+uv run python scripts/fetch_real_data.py     # rebuild data/real/ from the official sources (needs network)
+```
+
+| File in `data/real/` | Source | Contents |
+|---|---|---|
+| `us_treasury_auctions.json` | TreasuryDirect securities API (`/TA_WS/securities/search`) | 1,532 fixed-rate Note and Bond auctions since 2004-09-29 (the first with a 6-decimal price): CUSIP, coupon, dated, issue and maturity dates, official high yield and price |
+| `us_treasury_par_yield_curve.csv` | home.treasury.gov daily par yield curve | Official par yields, 1 month to 30 years, for 2026 |
+| `rbi_gsec_auctions.json` | rbi.org.in press releases | 9 G-Secs (coupon, maturity, issue date when published) and 20 official auction observations, each with links to its result and announcement releases |
+
+Each file records its retrieval time, source URLs and SHA-256 hashes. The engine and tests never touch the network; they read these files.
+
+How each source is used:
+- **US Treasury.** Term sheet: ACT/ACT ICMA, semi-annual, end-of-month roll when maturity is month-end, accrual from the dated date, settlement on the issue date, `yield_method: TREASURY`. Price at the official yield, then round the dirty price and accrued interest separately to 6 decimals, as the Treasury does.
+- **RBI.** Term sheet: 30/360, semi-annual coupons on the maturity day, Indian holiday calendar. Maturity and settlement dates come from the auction announcement; prices and yields from the auction result. For an older bond whose issue date isn't in the releases, accrual starts at the last coupon date before settlement, which gives the identical price.
+- **No public trade sizes** exist for the demand-elasticity model, so it stays on simulated fills with a known elasticity, and says so wherever it appears.
 
 ---
 
@@ -101,7 +135,7 @@ A single page served by the API itself, with no build step and no extra dependen
   - call schedules with yield-to-worst;
   - ex-coupon (record-date) periods with negative accrued interest;
   - redemption at a premium or discount.
-- **Yield conventions:** periodic compounding at any frequency, or continuous compounding.
+- **Yield conventions:** periodic compounding at any frequency, or continuous compounding; street convention (compound, ICMA/SIFMA, Indian G-Secs) or US Treasury method (simple interest to the next coupon, 31 CFR 356 Appendix B).
 - **Accrued interest and discounting:** the time to the next coupon is the period fraction minus the accrued fraction (SIA/ICMA *DSC = E − A*). This keeps 30/360 bonds consistent; see the [AI audit log](docs/AI_AUDIT_LOG.md).
 - **Risk measures:**
   - Macaulay and modified duration;
@@ -160,7 +194,8 @@ The full schema, with every optional field, is in `src/bondengine/termsheet.py`.
 | `tests/unit` | Hand-derived ISDA/ICMA day-count fractions, calendars, schedule generation, term-sheet rejection, ex-coupon handling, the settlement window, yield-to-worst |
 | `tests/invariants` | Hypothesis properties on random bonds across all conventions: see the list below |
 | `tests/oracle` | Parity with **QuantLib 1.44** (test-only dependency): clean price, accrued, yield, modified and Macaulay duration, convexity, schedule dates and regularity flags, every day count |
-| `tests/api`, `tests/test_cli_and_sample.py` | REST and CLI contracts; closed-form checks on the sample book |
+| `tests/test_real_data.py` | Official US Treasury auction prices (1,530 / 1,532 exact) and RBI G-Sec auction yields; the Treasury method in the vectorised engine; the official par curve |
+| `tests/api`, `tests/test_cli_and_sample.py` | REST and CLI contracts, including the workbench endpoints; closed-form checks on the sample book |
 
 The invariant properties are:
 - solving for yield then repricing returns the same price to 1e-25;
@@ -223,10 +258,13 @@ src/bondengine/
   demand.py      price elasticity of demand
   engine.py      service layer      cli.py / api.py   interfaces
   static/        index.html: the browser workbench
+  realdata.py    real-data loaders, Treasury/RBI term sheets and validations
   demo.py        sample-book run    bench.py          benchmarks
   synthetic.py   seeded random term sheets
 tests/           unit / invariants / oracle / api
 data/sample/     illustrative term sheets, quotes, curves
+data/real/       official US Treasury and RBI data, with provenance
+scripts/         run_all.sh (one-command run), fetch_real_data.py
 docs/            AI_AUDIT_LOG.md
 ```
 

@@ -35,6 +35,7 @@ class Book:
     offsets: np.ndarray  # int64[n], start of each bond's segment
     accrued: np.ndarray  # float64[n]
     m: np.ndarray  # float64[n], compounding frequency; 0 means continuous
+    tau: np.ndarray | None = None  # float64[n], simple-interest period fraction (TREASURY method), else 0
 
     @property
     def size(self) -> int:
@@ -55,7 +56,14 @@ def compile_flowsets(ids: Sequence[str], flowsets: Sequence[FlowSet]) -> Book:
         (0.0 if f.compounding is Compounding.CONTINUOUS else float(f.frequency) for f in flowsets),
         dtype=np.float64,
     )
-    return Book(tuple(ids), amounts, times, owner, offsets, accrued, m)
+    tau = np.fromiter(
+        (
+            float(f.frequency * f.times[0]) if (f.simple_first and f.compounding is not Compounding.CONTINUOUS) else 0.0
+            for f in flowsets
+        ),
+        dtype=np.float64,
+    )
+    return Book(tuple(ids), amounts, times, owner, offsets, accrued, m, tau)
 
 
 def compile_book(bonds: Sequence[Bond], settlement: date) -> Book:
@@ -67,20 +75,30 @@ def _per_flow(book: Book, y: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.nda
     m_b = book.m
     cont_b = m_b == 0.0
     m_safe = np.where(cont_b, 1.0, m_b)
+    tau_b = np.zeros_like(m_b) if book.tau is None else book.tau
     base = 1.0 + y / m_safe
     if np.any((base <= 0.0) & ~cont_b):
         raise ValueError("yield at or below -m for a periodically compounded bond")
+    simple = 1.0 + tau_b * y / m_safe
+    if np.any(simple <= 0.0):
+        raise ValueError("yield makes the simple-interest factor non-positive")
     # log-rate per bond: periodic -> m*log1p(y/m), continuous -> y
     k_b = np.where(cont_b, y, m_safe * np.log1p(np.where(cont_b, 0.0, y / m_safe)))
     inv_b = np.where(cont_b, 1.0, 1.0 / np.where(cont_b, 1.0, base))
+    a_b = tau_b / m_safe  # 0 except for TREASURY-method bonds
+    g_b = 1.0 / simple
+    ag_b = a_b * g_b
     o = book.owner
-    t = book.times
-    df = np.exp(-k_b[o] * t)
-    # d/dy df = -T * df * inv ; d2/dy2 df = T (T + 1/m) df inv^2 (periodic), T^2 df (continuous)
+    e = book.times - a_b[o]  # t - tau/m
+    df = g_b[o] * np.exp(-k_b[o] * e)
+    # product rule on g(y) * (1+y/m)^-(m t - tau):
+    #   d1 = df (-e inv - a g),  d2 = df (2 a^2 g^2 + 2 a g e inv + e (e + 1/m) inv^2)
+    # (continuous: inv = 1, 1/m term = 0, a = 0  ->  d1 = -t df, d2 = t^2 df)
     inv = inv_b[o]
-    d1 = -t * df * inv
+    ag = ag_b[o]
+    d1 = -df * (e * inv + ag)
     extra = np.where(cont_b, 0.0, 1.0 / m_safe)[o]
-    d2 = t * (t + extra) * df * inv * inv
+    d2 = df * (2.0 * ag * ag + 2.0 * ag * e * inv + e * (e + extra) * inv * inv)
     return df, d1, d2
 
 
@@ -132,7 +150,8 @@ def solve_yields(
     target = clean + book.accrued
     n = book.size
     cont = book.m == 0.0
-    lo = np.where(cont, -0.99, -book.m * (1.0 - 1e-9))
+    tau = np.zeros(n) if book.tau is None else book.tau
+    lo = np.where(cont, -0.99, -book.m * (1.0 - 1e-9) / np.maximum(1.0, tau))
     hi = np.full(n, 5.0)
     y = np.full(n, 0.05) if guess is None else np.clip(np.asarray(guess, dtype=np.float64), lo, hi)
     done = ~(target > 0.0)  # non-positive / NaN prices are reported as not converged
@@ -170,14 +189,14 @@ def solve_yields(
 
 def _compile_chunk(
     args: tuple[list[dict], date],
-) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple:
     from .termsheet import TermSheet
 
     raw, settlement = args
     bonds = [Bond(TermSheet.model_validate(r)) for r in raw]
     book = compile_book(bonds, settlement)
     counts = np.diff(np.append(book.offsets, len(book.amounts)))
-    return list(book.ids), book.amounts, book.times, counts, book.accrued, book.m
+    return list(book.ids), book.amounts, book.times, counts, book.accrued, book.m, book.tau
 
 
 def compile_book_parallel(
@@ -204,7 +223,8 @@ def compile_book_parallel(
     owner = np.repeat(np.arange(len(counts), dtype=np.int64), counts)
     accrued = np.concatenate([p[4] for p in parts])
     m = np.concatenate([p[5] for p in parts])
-    return Book(ids, amounts, times, owner, offsets, accrued, m)
+    tau = np.concatenate([p[6] for p in parts])
+    return Book(ids, amounts, times, owner, offsets, accrued, m, tau)
 
 
 def tile(book: Book, k: int) -> Book:
@@ -221,4 +241,5 @@ def tile(book: Book, k: int) -> Book:
         offsets=offsets,
         accrued=np.tile(book.accrued, k),
         m=np.tile(book.m, k),
+        tau=None if book.tau is None else np.tile(book.tau, k),
     )

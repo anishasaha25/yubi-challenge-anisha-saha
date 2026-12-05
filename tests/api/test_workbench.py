@@ -71,3 +71,19 @@ def test_selfcheck_and_bench_limits():
     assert client.get("/v1/bench?n=10").status_code == 422
     r = client.get("/v1/bench?n=150&scale=2").json()
     assert r["book"]["yield"]["converged_fraction"] == 1.0
+
+
+def test_explain_endpoint_is_consistent():
+    r = client.post("/v1/explain", json={"termsheet": TS, "settlement": "2026-12-07", "clean_price": "101.25"}).json()
+    assert r["period"]["accrued_fraction"] == "113/360" and r["period"]["time_to_next"] == "67/360"
+    assert abs(sum(float(f["pv"]) for f in r["flows"]) - float(r["dirty"])) < 1e-6
+    errs = [abs(float(n["price_error"])) for n in r["newton"]]
+    assert errs[-1] < 1e-25 and len(errs) <= 8  # quadratic convergence
+
+
+def test_real_data_endpoints():
+    s = client.get("/v1/real/summary").json()
+    assert s["treasury"]["exact_to_published_digit"] >= s["treasury"]["auctions"] - 2
+    assert s["rbi"]["price_within_published_precision"] == s["rbi"]["observations"]
+    b = client.get("/v1/real/book").json()
+    assert any(i["termsheet"]["currency"] == "INR" for i in b["items"]) and "USD" in b["curves"]

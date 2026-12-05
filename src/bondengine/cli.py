@@ -5,6 +5,7 @@ bondengine bench     [--n 20000] [--scale 50] [--workers N]
 bondengine schedule  --termsheet FILE
 bondengine price     --termsheet FILE --settlement YYYY-MM-DD --yield 0.0712
 bondengine yield     --termsheet FILE --settlement YYYY-MM-DD --clean-price 101.25
+bondengine realdata  [--rows 10]
 bondengine serve     [--host 0.0.0.0] [--port 8000]
 """
 
@@ -53,7 +54,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             p.add_argument("--clean-price", required=True)
 
-    sv = sub.add_parser("serve", help="run the REST API")
+    rd = sub.add_parser("realdata", help="validate against official US Treasury and RBI auction data")
+    rd.add_argument("--rows", type=int, default=0, help="also print this many detailed rows per source")
+
+    sv = sub.add_parser("serve", help="run the workbench and REST API")
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8000)
 
@@ -79,6 +83,28 @@ def main(argv: list[str] | None = None) -> int:
             ts = _one_termsheet(args.termsheet)
             kw = {"yield_": args.yield_} if args.cmd == "price" else {"clean_price": args.clean_price}
             print(json.dumps(analyze(ts, args.settlement, **kw), indent=2))
+        elif args.cmd == "realdata":
+            from . import realdata
+
+            t, r = realdata.validate_treasury(), realdata.validate_rbi()
+            print(
+                f"US Treasury auctions {t['first_auction']}..{t['last_auction']}: {t['exact_to_published_digit']}/"
+                f"{t['auctions']} official prices reproduced to the 6th decimal (max diff {t['max_abs_difference']})"
+            )
+            print(
+                f"RBI G-Sec auctions: {r['price_within_published_precision']}/{r['observations']} within published "
+                f"precision; {r['yield_matches_4dp']} implied yields exact to 4 decimals"
+            )
+            for row in r["rows"][: args.rows]:
+                print(
+                    f"  {row['security']:<22}{row['kind']:<18}{row['official_price']:>8}  official "
+                    f"{row['official_yield_pct']}%  engine {float(row['engine_yield_pct']):.4f}%"
+                )
+            for row in t["rows"][-args.rows :] if args.rows else []:
+                print(
+                    f"  {row['cusip']}  {row['auction_date']}  "
+                    f"official {row['official_price']}  engine {row['engine_price']}"
+                )
         elif args.cmd == "serve":
             import uvicorn
 

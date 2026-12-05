@@ -22,7 +22,7 @@ from tests.strategies import bond_settlement
 
 pytestmark = pytest.mark.quantlib
 
-coupon_bonds = bond_settlement(frequencies=(1, 2, 4, 12), calendars=("NULL",))
+coupon_bonds = bond_settlement(frequencies=(1, 2, 4, 12), calendars=("NULL",), yield_methods=("STREET",))
 ql_yields = st.floats(-0.01, 0.25, allow_nan=False)
 
 

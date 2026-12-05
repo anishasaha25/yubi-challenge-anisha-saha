@@ -11,6 +11,10 @@ Yield convention (ICMA / street, as in QuantLib ``CashFlows::npv``):
     dirty = sum_k CF_k * exp(-y * T_k)               (continuous)
 where ``T_k`` is the bond-day-count year fraction from settlement to the k-th
 cash flow, accumulated period by period with each coupon's reference period.
+
+US Treasury method (31 CFR 356 App. B): the fraction tau = m*T_1 of the current
+period is discounted with simple interest instead:
+    dirty = sum_k CF_k * (1 + y/m) ** (-(m*T_k - tau)) / (1 + tau * y/m)
 """
 
 from __future__ import annotations
@@ -48,15 +52,21 @@ class _Kernel:
     accrued: Decimal
     continuous: bool
     m: Decimal
+    tau: Decimal = Decimal(0)  # simple-interest fraction of the current period (TREASURY method)
 
     @classmethod
     def of(cls, fs: FlowSet) -> _Kernel:
+        continuous = fs.compounding is Compounding.CONTINUOUS
+        times = tuple(to_decimal(t) for t in fs.times)
+        m = Decimal(fs.frequency)
+        tau = CTX.multiply(m, times[0]) if (fs.simple_first and not continuous) else Decimal(0)
         return cls(
             amounts=tuple(to_decimal(a) for a in fs.amounts),
-            times=tuple(to_decimal(t) for t in fs.times),
+            times=times,
             accrued=to_decimal(fs.accrued),
-            continuous=fs.compounding is Compounding.CONTINUOUS,
-            m=Decimal(fs.frequency),
+            continuous=continuous,
+            m=m,
+            tau=tau,
         )
 
     def _base(self, y: Decimal) -> Decimal:
@@ -65,10 +75,19 @@ class _Kernel:
             raise YieldError(f"yield {y} is at or below -{self.m} (1 + y/m <= 0)")
         return base
 
+    def _simple(self, y: Decimal) -> Decimal:
+        """1 / (1 + tau*y/m): the simple-interest factor (1 when tau = 0)."""
+        f = CTX.add(1, CTX.multiply(self.tau, CTX.divide(y, self.m)))
+        if f <= 0:
+            raise YieldError(f"yield {y} makes the simple-interest factor non-positive")
+        return CTX.divide(1, f)
+
     def df(self, y: Decimal, t: Decimal) -> Decimal:
         if self.continuous:
             return CTX.exp(CTX.minus(CTX.multiply(y, t)))
-        return CTX.power(self._base(y), CTX.minus(CTX.multiply(self.m, t)))
+        expo = CTX.subtract(CTX.multiply(self.m, t), self.tau)
+        h = CTX.power(self._base(y), CTX.minus(expo))
+        return h if self.tau == 0 else CTX.multiply(self._simple(y), h)
 
     def value(self, y: Decimal) -> tuple[Decimal, Decimal, Decimal, Decimal]:
         """Return (PV, dPV/dy, d2PV/dy2, sum T*CF*df) at yield ``y``."""
@@ -82,19 +101,30 @@ class _Kernel:
                 d1 = CTX.subtract(d1, tv)
                 d2 = CTX.add(d2, CTX.multiply(t, tv))
             return pv, d1, d2, tw
+        # u_k = g(y) h_k(y), g = 1/(1+tau y/m), h_k = (1+y/m)^-(m t_k - tau); product rule:
+        # u' = u (-e inv - a g),  u'' = u (2 a^2 g^2 + 2 a g e inv + e (e + 1/m) inv^2),
+        # with e = t_k - tau/m, a = tau/m, inv = 1/(1+y/m). tau = 0 gives the street formulas.
         base = self._base(y)
         inv = CTX.divide(1, base)
         inv_m = CTX.divide(1, self.m)
+        a_ = CTX.divide(self.tau, self.m)
+        g = self._simple(y)
+        ag = CTX.multiply(a_, g)
         for a, t in zip(self.amounts, self.times, strict=True):
             v = CTX.multiply(a, self.df(y, t))
             pv = CTX.add(pv, v)
-            tv = CTX.multiply(t, v)
-            tw = CTX.add(tw, tv)
-            d1 = CTX.subtract(d1, CTX.multiply(tv, inv))
-            d2 = CTX.add(d2, CTX.multiply(CTX.multiply(tv, CTX.add(t, inv_m)), CTX.multiply(inv, inv)))
+            tw = CTX.add(tw, CTX.multiply(t, v))
+            e = CTX.subtract(t, a_)
+            ei = CTX.multiply(e, inv)
+            d1 = CTX.subtract(d1, CTX.multiply(v, CTX.add(ei, ag)))
+            k2 = CTX.add(
+                CTX.add(CTX.multiply(2, CTX.multiply(ag, ag)), CTX.multiply(2, CTX.multiply(ag, ei))),
+                CTX.multiply(CTX.multiply(e, CTX.add(e, inv_m)), CTX.multiply(inv, inv)),
+            )
+            d2 = CTX.add(d2, CTX.multiply(v, k2))
         return pv, d1, d2, tw
 
-    def solve(self, target_dirty: Decimal, guess: Decimal) -> Decimal:
+    def solve(self, target_dirty: Decimal, guess: Decimal, trace: list | None = None) -> Decimal:
         """Safeguarded Newton: Newton steps inside a shrinking bisection bracket.
 
         PV(y) is strictly decreasing and convex in y for positive cash flows
@@ -116,7 +146,7 @@ class _Kernel:
                 if lo < -1000:
                     raise YieldError("price is too high to be matched by any yield")
         else:
-            lo = CTX.multiply(-self.m, Decimal(1) - Decimal("1e-12"))
+            lo = CTX.divide(CTX.multiply(-self.m, Decimal(1) - Decimal("1e-12")), max(Decimal(1), self.tau))
             if self.value(lo)[0] <= target_dirty:
                 raise YieldError("price is too high to be matched by any yield above -m")
         hi = Decimal(1)
@@ -126,9 +156,12 @@ class _Kernel:
                 raise YieldError("price is too low to be matched by any finite yield")
 
         y = min(max(guess, lo), hi)
+        method = "start"
         for _ in range(200):
             pv, d1, _, _ = self.value(y)
             f = CTX.subtract(pv, target_dirty)
+            if trace is not None:
+                trace.append({"y": y, "price_error": f, "slope": d1, "step": method})
             if f > 0:
                 lo = y
             else:
@@ -137,8 +170,10 @@ class _Kernel:
                 return y
             step_ok = d1 != 0
             y_new = CTX.subtract(y, CTX.divide(f, d1)) if step_ok else y
+            method = "newton"
             if not step_ok or not (lo < y_new < hi):
                 y_new = CTX.divide(CTX.add(lo, hi), 2)
+                method = "bisection"
             y = y_new
         raise YieldError("yield solver did not converge in 200 iterations")
 

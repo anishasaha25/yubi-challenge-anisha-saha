@@ -96,6 +96,8 @@ def run_demo(data_dir: Path, out_dir: Path, verbose: bool = True) -> dict:
         for ccy, c in curves.items()
     }
 
+    real_out = real_data_summary()
+
     report = {
         "settlement": settlement.isoformat(),
         "engine": {"decimal_precision_digits": pricing.PRECISION},
@@ -103,6 +105,7 @@ def run_demo(data_dir: Path, out_dir: Path, verbose: bool = True) -> dict:
         "fast_engine_parity": parity,
         "curves": curve_out,
         "demand_elasticity": demand_out,
+        "real_data_validation": real_out,
         "elapsed_seconds": round(time.perf_counter() - t0, 3),
     }
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -110,6 +113,21 @@ def run_demo(data_dir: Path, out_dir: Path, verbose: bool = True) -> dict:
     if verbose:
         _print(report)
     return report
+
+
+def real_data_summary() -> dict | None:
+    """Validation against official US Treasury and RBI auction data (data/real/)."""
+    from . import realdata
+
+    try:
+        t = realdata.validate_treasury()
+        r = realdata.validate_rbi()
+    except FileNotFoundError:
+        return None
+    return {
+        "us_treasury": {k: v for k, v in t.items() if k != "rows"},
+        "rbi_gsec": {k: v for k, v in r.items() if k != "rows"},
+    }
 
 
 def _print(report: dict) -> None:
@@ -144,4 +162,13 @@ def _print(report: dict) -> None:
         f"revenue-optimal price {d['revenue_optimal_price']:.4f}; "
         f"yield-elasticity {d['yield_elasticity_of_demand']:.1f}"
     )
+    rd = report.get("real_data_validation")
+    if rd:
+        t, r = rd["us_treasury"], rd["rbi_gsec"]
+        print(
+            f"Real data: US Treasury auctions {t['first_auction']}..{t['last_auction']}: "
+            f"{t['exact_to_published_digit']}/{t['auctions']} official prices reproduced to the 6th decimal "
+            f"(max diff {t['max_abs_difference']}); RBI G-Sec auctions: {r['price_within_published_precision']}/"
+            f"{r['observations']} within published precision, {r['yield_matches_4dp']} yields exact to 4 decimals"
+        )
     print(f"Report written to out/report.json in {report['elapsed_seconds']}s\n")

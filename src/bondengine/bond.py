@@ -15,7 +15,7 @@ from fractions import Fraction
 from .conventions.calendar import get_calendar
 from .conventions.daycount import year_fraction
 from .schedule import Period, build_periods
-from .termsheet import Compounding, TermSheet
+from .termsheet import Compounding, TermSheet, YieldMethod
 
 
 class BondError(ValueError):
@@ -36,6 +36,7 @@ class FlowSet:
     ex_coupon: bool
     compounding: Compounding
     frequency: int  # yield compounding frequency (ignored for continuous)
+    simple_first: bool = False  # TREASURY yield method: simple interest to the next coupon
 
 
 class Bond:
@@ -139,6 +140,7 @@ class Bond:
             ex_coupon=ex,
             compounding=ts.yield_compounding,
             frequency=ts.compounding_frequency,
+            simple_first=ts.yield_method is YieldMethod.TREASURY,
         )
 
     def call_dates_after(self, settlement: date) -> list[tuple[date, Fraction]]:

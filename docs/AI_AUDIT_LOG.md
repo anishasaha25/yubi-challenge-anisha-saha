@@ -60,3 +60,34 @@ the diagnosis and the fix. SUBMISSION.md section 8 summarises it.
 - A random curve test expected every par curve to bootstrap; a 0% -> 14% jump
   correctly produces DF <= 0 and is rejected. The test was split into "smooth
   curves must round-trip" and "any curve is either valid or rejected explicitly".
+
+## 5. Wrong assumption: "street convention" for US Treasury auction prices
+
+- **Generated logic:** the AI priced every bond with the ICMA/street convention
+  (compound discounting of the partial first period) and treated that as the
+  universal yield definition.
+- **Symptom:** validating against real US Treasury auctions (TreasuryDirect),
+  new issues matched the official price exactly, but in the first check over
+  auctions since 2000 only 14 of 404 reopenings matched; the rest missed by up
+  to 0.014 per 100.
+- **Diagnosis:** the Treasury's official formula (31 CFR Part 356, Appendix B)
+  discounts the fraction r/s of the current period with **simple** interest,
+  1 + (r/s)·y/2. The two agree only when settlement falls on a coupon date
+  (r/s = 1), which is why new issues matched. A second, smaller rule: the
+  Treasury rounds the dirty price and the accrued interest separately to six
+  decimals.
+- **Fix:** `yield_method: TREASURY` (exact and vectorised engines, with exact
+  first and second derivatives via the product rule) plus the Treasury rounding
+  in `realdata.treasury_published_price`. Result: 1,530 / 1,532 official prices
+  reproduced digit for digit; the other two are exact half-unit ties in the
+  accrued interest, within 0.000001. Tests: `tests/test_real_data.py`.
+- **Lesson:** a convention that is "standard" in textbooks can still be wrong
+  for a specific issuer; only official data exposes it.
+
+## 6. A process note on fetching data
+
+The AI first tried to read CCIL's live NDS-OM data through an internal
+endpoint by imitating a browser. The permission system blocked it, correctly:
+the data was behind protection the site had chosen to apply. The project
+uses only officially published sources (the TreasuryDirect API, the Treasury
+par-curve CSV, and public RBI press releases) via `scripts/fetch_real_data.py`.

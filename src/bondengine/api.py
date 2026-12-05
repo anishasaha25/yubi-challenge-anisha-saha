@@ -10,6 +10,9 @@ POST /v1/batch/price         many term sheets + yields -> prices and risk (vecto
 GET  /v1/sample              the sample book: term sheets, quotes, par curves
 GET  /v1/selfcheck?n=&seed=  live exact-vs-vectorised check on n random bonds
 GET  /v1/bench?n=&scale=     live benchmark (small sizes)
+POST /v1/explain             every intermediate number behind one price (Mathematics view)
+GET  /v1/real/summary        validation against official US Treasury and RBI auction data
+GET  /v1/real/book           real bonds with their official quotes, ready to price
 GET  /healthz                liveness; OpenAPI docs at /docs
 
 Numbers are accepted as JSON numbers or strings and returned as strings, so
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 from importlib.resources import files
 from typing import Literal
 
@@ -31,7 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from . import __version__, fast
 from .bond import Bond, BondError
 from .curve import ZeroCurve
-from .engine import analyze, load_sample, price_yield_curve, schedule_table, self_check
+from .engine import analyze, explain, load_sample, price_yield_curve, schedule_table, self_check
 from .termsheet import TermSheet
 
 app = FastAPI(title="bondengine", version=__version__, description="Deterministic bond pricing engine")
@@ -108,6 +112,59 @@ def post_analytics(req: AnalyticsRequest) -> dict:
         )
     except (BondError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/v1/explain")
+def post_explain(req: AnalyticsRequest) -> dict:
+    try:
+        curve = (
+            ZeroCurve.bootstrap_par(req.curve.tenors, req.curve.par_yields, req.curve.frequency)
+            if req.curve is not None
+            else None
+        )
+        return explain(req.termsheet, req.settlement, clean_price=req.clean_price, yield_=req.yield_, curve=curve)
+    except (BondError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@lru_cache(maxsize=1)
+def _real_summary() -> dict:
+    from . import realdata
+
+    t = realdata.validate_treasury()
+    r = realdata.validate_rbi()
+    c = realdata.us_par_curve()
+    misses = [row for row in t["rows"] if not row["exact"]]
+    return {
+        "treasury": {
+            **{k: v for k, v in t.items() if k != "rows"},
+            "latest": t["rows"][-40:][::-1],
+            "not_exact": misses,
+        },
+        "rbi": r,
+        "us_curve": {k: v for k, v in c.items() if k != "curve"},
+    }
+
+
+@app.get("/v1/real/summary")
+def get_real_summary() -> dict:
+    try:
+        return _real_summary()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/real/book")
+def get_real_book() -> dict:
+    from . import realdata
+
+    try:
+        book = realdata.real_book()
+        curve = realdata.us_par_curve()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    usd = {"tenors": curve["tenors"], "par_yields": curve["par_yields"], "frequency": 2, "date": curve["date"]}
+    return {**book, "curves": {"USD": usd}}
 
 
 @app.post("/v1/price-yield-curve")
