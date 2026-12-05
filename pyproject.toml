@@ -31,6 +31,10 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+filterwarnings = [
+    "ignore:.*opentelemetry._logs.*",
+    "ignore:Using `httpx` with `starlette.testclient`.*",
+]
 markers = [
     "quantlib: independent-oracle parity tests against QuantLib",
     "slow: long-running stress tests",

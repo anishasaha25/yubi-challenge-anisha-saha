@@ -21,3 +21,42 @@ the diagnosis and the fix. SUBMISSION.md section 8 summarises it.
   period fraction minus accrued fraction (`bond.py`, `Bond.flows`). Parity with
   QuantLib then holds for 30/360 too. Regression test:
   `tests/unit/test_bond_flows.py::test_first_period_time_is_period_minus_accrued`.
+
+## 2. Wrong assumption about QuantLib's 30/360 US rule order
+
+- **Generated logic:** the AI asserted (from memory) that QuantLib applies the
+  30/360 US end-of-February rule in a different order from the SIA standard,
+  and added an `assume()` that excluded those February cases from the oracle
+  test, plus a test "pinning" the supposed divergence.
+- **Symptom:** the pinning test failed: QuantLib 1.44 returns 30 days for
+  28-Feb-2023 -> 31-Mar-2023, exactly like SIA.
+- **Diagnosis:** the "known divergence" was a hallucinated library detail. Worse,
+  the exclusion silently **weakened** the parity test by skipping the riskiest
+  inputs.
+- **Fix:** removed the exclusion. 30/360 US is now in full parity, plus explicit
+  February edge-case tests against QuantLib (`test_thirty_360_us_february_edges`).
+  Lesson: an assumption about an oracle has to be checked against the oracle itself.
+
+## 3. Ex-coupon rule missed stubs shorter than the ex-coupon period
+
+- **Generated logic:** `ex = ex_date <= settlement and settlement > accrual_start`.
+- **Symptom:** Hypothesis + QuantLib found a 1-day first stub (1 Jan -> 2 Jan)
+  with a 7-day record period: the ex date (26 Dec) precedes the accrual start,
+  so the engine paid the buyer a coupon they are not entitled to.
+- **Diagnosis:** the extra `settlement > accrual_start` guard assumed the ex date
+  always lies inside the accrual period.
+- **Fix:** ex-coupon iff `ex_date <= settlement`, with accrued = -(stub coupon).
+  QuantLib reports accrued 0 in this one degenerate case (its
+  `FixedRateCoupon::accruedAmount` returns 0 for d <= accrualStart), which makes
+  its clean price jump. We keep the consistent ex-dividend rule and document the
+  divergence (`test_ex_date_before_accrual_start`).
+
+## 4. Tests that were wrong, not the engine (caught by the 1,500-example soak)
+
+- `dirty == clean + accrued` was asserted with exact equality; at 50 digits the
+  subtraction-then-addition can differ in the last digit. Tolerance now 1e-45.
+- Test-side Decimal maths ran at Python's default 28 digits, so assertions
+  measured the *test's* rounding. `conftest.py` now sets 60 digits.
+- A random curve test expected every par curve to bootstrap; a 0% -> 14% jump
+  correctly produces DF <= 0 and is rejected. The test was split into "smooth
+  curves must round-trip" and "any curve is either valid or rejected explicitly".

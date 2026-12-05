@@ -74,14 +74,17 @@ class Bond:
         ts = self.ts
         idx = self._current_index(settlement)
         cur = self.periods[idx]
-        ex = cur.ex_date is not None and cur.ex_date <= settlement and settlement > cur.accrual_start
+        # Ex-coupon iff the record (ex) date is on/before settlement. This also
+        # covers a stub shorter than the ex period, where the ex date precedes
+        # the accrual start; the buyer then owes back the whole stub coupon.
+        ex = cur.ex_date is not None and cur.ex_date <= settlement
 
-        if settlement == cur.accrual_start:
-            accrued = Fraction(0)
-        elif ex:
+        if ex:
             accrued = -cur.notional * cur.rate * year_fraction(
                 ts.day_count, settlement, cur.accrual_end, cur.ref_start, cur.ref_end
             )
+        elif settlement == cur.accrual_start:
+            accrued = Fraction(0)
         else:
             accrued = cur.notional * cur.rate * year_fraction(
                 ts.day_count, cur.accrual_start, settlement, cur.ref_start, cur.ref_end

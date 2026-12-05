@@ -1,0 +1,19 @@
+{
+  "settlement": "2026-12-07",
+  "note": "Illustrative quotes for the demo, not live market data.",
+  "quotes": [
+    {"id": "IN-GSEC-7.18-2033", "clean_price": 101.25},
+    {"id": "IN-GSEC-7.10-2034", "yield": 0.0702},
+    {"id": "IN-GSEC-7.30-2053", "clean_price": 103.10},
+    {"id": "IN-TBILL-364D", "yield": 0.0655},
+    {"id": "IN-NCD-9.25-2029", "clean_price": 100.85},
+    {"id": "IN-NCD-AMORT-10.50-2030", "yield": 0.1010},
+    {"id": "IN-NCD-STEPUP-2031", "clean_price": 99.40},
+    {"id": "IN-NCD-CALL-9.00-2032", "clean_price": 102.40},
+    {"id": "US-TSY-4.25-2034", "clean_price": 98.75},
+    {"id": "US-TSY-4.00-2030-EOM", "yield": 0.0395},
+    {"id": "US-CORP-5.25-2035-LF", "clean_price": 101.10},
+    {"id": "EU-CORP-3.00-2031", "yield": 0.0285},
+    {"id": "IN-NCD-MONTHLY-8.00-2028", "clean_price": 100.50}
+  ]
+}

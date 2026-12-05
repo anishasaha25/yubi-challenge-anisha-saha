@@ -159,3 +159,62 @@ def solve_yields(
         bad = ~np.isfinite(newton) | (newton <= lo) | (newton >= hi)
         y = np.where(done, y, np.where(bad, 0.5 * (lo + hi), newton))
     return np.where(ok, y, np.nan), ok
+
+
+# ---------------------------------------------------------------------------
+# Parallel compilation. Building schedules is exact-rational and CPU bound
+# (~10 us per coupon period), so it is spread over processes. Workers return
+# plain arrays: cheap to pickle, no Fraction objects cross the process boundary.
+# ---------------------------------------------------------------------------
+
+
+def _compile_chunk(args: tuple[list[dict], date]) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    from .termsheet import TermSheet
+
+    raw, settlement = args
+    bonds = [Bond(TermSheet.model_validate(r)) for r in raw]
+    book = compile_book(bonds, settlement)
+    counts = np.diff(np.append(book.offsets, len(book.amounts)))
+    return list(book.ids), book.amounts, book.times, counts, book.accrued, book.m
+
+
+def compile_book_parallel(termsheets: Sequence, settlement: date, workers: int | None = None, chunk: int = 2000) -> Book:
+    """Compile term sheets into a Book using a process pool (order preserved)."""
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
+    workers = workers or max(1, (os.cpu_count() or 1))
+    raw = [ts.model_dump(mode="json") for ts in termsheets]
+    jobs = [(raw[i : i + chunk], settlement) for i in range(0, len(raw), chunk)]
+    if workers == 1 or len(jobs) == 1:
+        parts = [_compile_chunk(j) for j in jobs]
+    else:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            parts = list(ex.map(_compile_chunk, jobs))
+    ids = tuple(i for p in parts for i in p[0])
+    amounts = np.concatenate([p[1] for p in parts])
+    times = np.concatenate([p[2] for p in parts])
+    counts = np.concatenate([p[3] for p in parts])
+    offsets = np.zeros(len(counts), dtype=np.int64)
+    np.cumsum(counts[:-1], out=offsets[1:])
+    owner = np.repeat(np.arange(len(counts), dtype=np.int64), counts)
+    accrued = np.concatenate([p[4] for p in parts])
+    m = np.concatenate([p[5] for p in parts])
+    return Book(ids, amounts, times, owner, offsets, accrued, m)
+
+
+def tile(book: Book, k: int) -> Book:
+    """Replicate a book k times (kernel-throughput benchmarking at scale)."""
+    counts = np.diff(np.append(book.offsets, len(book.amounts)))
+    counts_k = np.tile(counts, k)
+    offsets = np.zeros(len(counts_k), dtype=np.int64)
+    np.cumsum(counts_k[:-1], out=offsets[1:])
+    return Book(
+        ids=tuple(f"{i}#{r}" for r in range(k) for i in book.ids),
+        amounts=np.tile(book.amounts, k),
+        times=np.tile(book.times, k),
+        owner=np.repeat(np.arange(len(counts_k), dtype=np.int64), counts_k),
+        offsets=offsets,
+        accrued=np.tile(book.accrued, k),
+        m=np.tile(book.m, k),
+    )
