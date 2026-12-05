@@ -1,8 +1,8 @@
 **Submission Header:** Problem 1 – High-Precision Bond Pricing Engine
 **Candidate Name:** Anisha Saha
 **Institution & Roll Identifier:** VIT Chennai | 23BCE1541
-**GitHub Repository Link:** [URL]
-**Target Commit Hash:** [SHA]
+**GitHub Repository Link:** https://github.com/anishasaha25/yubi-challenge-anisha-saha
+**Target Commit Hash:** `9d198c0ef0f676baad65a2700fcdd35503d55246` (code freeze; the next commit only fills in this header)
 
 ## 1. Problem Definition
 Turn a term sheet and a quote into a price, yield and risk measures that are deterministic, exact to market conventions, and fast enough to revalue whole books every tick. The hard part is conventions (day counts, stubs, month-end rolls, ex-coupon periods, amortisation, calls), where errors give plausible but wrong prices.
