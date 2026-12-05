@@ -2,7 +2,7 @@
 **Candidate Name:** Anisha Saha
 **Institution & Roll Identifier:** VIT Chennai | 23BCE1541
 **GitHub Repository Link:** https://github.com/anishasaha25/yubi-challenge-anisha-saha
-**Target Commit Hash:** `PENDING` (code freeze; the next commit only fills in this header)
+**Target Commit Hash:** `753a508a829ac65e4099d65884057dd4bb8cf7be` (code freeze; the next commit only fills in this header)
 
 ## 1. Problem Definition
 Turn a term sheet and a quote into price, yield and risk that are deterministic, convention-exact, and fast enough to revalue books every tick. Convention errors (day counts, stubs, month-end rolls, ex-coupon, amortisation, calls) give plausible but wrong prices.
