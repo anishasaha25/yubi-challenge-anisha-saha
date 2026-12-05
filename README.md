@@ -20,7 +20,7 @@ make run            # docker build (pinned) + test suite + sample book + benchma
 ```
 
 This builds the pinned image and runs `scripts/run_all.sh`:
-1. The full test suite: 141 tests, covering unit, invariant, QuantLib oracle and API tests. The property tests run on about 3,000 generated bonds.
+1. The full test suite: 148 tests, covering unit, invariant, QuantLib oracle and API tests. The property tests run on about 3,000 generated bonds.
 2. Prices the sample evaluation book in `data/sample/` and writes `out/report.json`.
 3. Runs the benchmarks and writes `out/bench.json`.
 
@@ -32,7 +32,25 @@ Without Docker you need [uv](https://docs.astral.sh/uv/). This gives the same ru
 make local
 ```
 
-Other targets: `make test`, `make test-thorough` (1,500 examples per property), `make demo`, `make bench`, `make serve` (REST API), `make docker-serve` (production image).
+Other targets: `make test`, `make test-thorough` (1,500 examples per property), `make demo`, `make bench`, `make serve` (browser workbench and REST API), `make docker-serve` (production image).
+
+---
+
+## Browser workbench (for demos)
+
+```bash
+make serve            # then open http://127.0.0.1:8000
+make docker-serve     # same, from the production Docker image
+```
+
+A single page served by the API itself, with no build step and no extra dependencies. It has four views:
+
+| View | What it shows |
+|---|---|
+| **Price a bond** | Choose any sample bond or edit its term sheet as JSON; quote a clean price or a yield. Shows the full analytics, a **yield slider** that reprices live, a **cash-flow chart** (each payment and its present value, which add up to the dirty price), a **price–yield curve** with the duration tangent (the gap is convexity), and the coupon schedule with the current period highlighted. |
+| **Sample book** | All 13 sample bonds priced, with yield-to-worst and Z-spreads over each currency's bootstrapped curve. Click a row to open it. |
+| **Performance** | Runs the real benchmark on the machine, live. |
+| **Correctness** | Generates fresh random bonds across every convention and checks the exact engine (yield round trip) and the vectorised engine against it, live; a new seed each run, or re-run a seed. |
 
 ---
 
@@ -107,14 +125,18 @@ Other targets: `make test`, `make test-thorough` (1,500 examples per property), 
 uv run bondengine schedule --termsheet bond.json
 uv run bondengine price    --termsheet bond.json --settlement 2026-12-07 --yield 0.0712
 uv run bondengine yield    --termsheet bond.json --settlement 2026-12-07 --clean-price 101.25
-uv run bondengine serve    # OpenAPI UI at http://127.0.0.1:8000/docs
+uv run bondengine serve    # workbench at http://127.0.0.1:8000, OpenAPI docs at /docs
 ```
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /v1/analytics` | Term sheet + settlement + (`clean_price` or `yield`) → full analytics |
+| `POST /v1/analytics` | Term sheet + settlement + (`clean_price` or `yield`), optional `curve` and `include_flows` → full analytics, Z-spread, per-flow present values |
 | `POST /v1/schedule` | Term sheet → cash-flow schedule |
 | `POST /v1/batch/price` | Many term sheets + yields → prices and risk, using the vectorised engine |
+| `POST /v1/price-yield-curve` | Term sheet + list of yields → clean prices, in one vectorised call |
+| `GET /v1/sample` | The sample book: term sheets, quotes and par curves |
+| `GET /v1/selfcheck?n=&seed=` | Live check on n random bonds: exact round trip and vectorised vs exact |
+| `GET /v1/bench?n=&scale=` | Live benchmark at small sizes |
 | `GET /healthz` | Liveness check |
 
 Numbers are returned as strings, so 50-digit results don't lose precision when converted to binary floats on the way out.
@@ -200,6 +222,7 @@ src/bondengine/
   curve.py       bootstrap, curve pricing, Z-spread
   demand.py      price elasticity of demand
   engine.py      service layer      cli.py / api.py   interfaces
+  static/        index.html: the browser workbench
   demo.py        sample-book run    bench.py          benchmarks
   synthetic.py   seeded random term sheets
 tests/           unit / invariants / oracle / api

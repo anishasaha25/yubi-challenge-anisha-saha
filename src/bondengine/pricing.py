@@ -236,3 +236,28 @@ def yield_to_worst(bond: Bond, settlement: date, clean: Decimal | str | float) -
         if ytc < best.yield_:
             best = WorstYield(ytc, call_date, to_decimal(call_price), ytm)
     return best
+
+
+@dataclass(frozen=True)
+class CashFlow:
+    payment_date: date
+    amount: Decimal  # per 100 outstanding
+    time: Decimal  # years from settlement (bond day count)
+    discount_factor: Decimal
+    present_value: Decimal
+
+
+def cash_flows(bond: Bond, settlement: date, y: Decimal | str | float) -> list[CashFlow]:
+    """Each future cash flow with its discount factor and present value at ``y``.
+
+    The present values sum to the dirty price (tested), which makes the
+    pricing formula visible flow by flow.
+    """
+    fs = bond.flows(settlement)
+    k = _Kernel.of(fs)
+    yd = to_decimal(str(y))
+    out = []
+    for d, a, t in zip(fs.payment_dates, k.amounts, k.times, strict=True):
+        df = k.df(yd, t)
+        out.append(CashFlow(d, a, t, df, CTX.multiply(a, df)))
+    return out

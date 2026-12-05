@@ -27,10 +27,10 @@ demo: ## Price the sample book and write out/report.json
 bench: ## Latency/throughput benchmarks -> out/bench.json
 	uv run bondengine bench
 
-serve: ## REST API on http://127.0.0.1:8000/docs
+serve: ## Browser workbench at http://127.0.0.1:8000 (REST API docs at /docs)
 	uv run bondengine serve
 
-docker-serve: ## Production (runtime) image serving the REST API on :8000
+docker-serve: ## Production image serving the workbench and REST API on :8000
 	$(DOCKER) build --target runtime -t $(IMAGE)-runtime .
 	$(DOCKER) run --rm -p 8000:8000 $(IMAGE)-runtime
 

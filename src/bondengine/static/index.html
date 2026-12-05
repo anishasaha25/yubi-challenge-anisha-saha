@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bondengine workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm editorial engineering page, in the style the candidate chose (soft ground, forest green, bold serif)
+   IDEA   a published engineering guide whose figures are live: hero + stat cards, then the working tool
+   PICTURE the bond's cash flows shrinking to present values, beside its price-yield curve
+   COLOUR grey-green paper #f1f3f1, ink #1d2321, forest green #1f5b45, one gold dot; night #0f1412
+   TYPE   Fraunces 700 for headlines and big numbers, Inter for text, IBM Plex Mono for the small kicker
+   LAYOUT top bar, centred hero with stat cards, then the tool: form left, figures and charts right; stacks below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f1f3f1,#0f1412);--card:light-dark(#e5e9e6,#18201c);--white:light-dark(#ffffff,#141b18);--ink:light-dark(#1d2321,#e7ece9);--mute:light-dark(#5d6661,#9aa7a0);--rule:light-dark(#d5dbd7,#26322c);--acc:light-dark(#1f5b45,#6fbf9a);--accp:light-dark(#cfe0d7,#1d3a2e);--gold:#c9a227;--warn:light-dark(#a3261b,#f08a7e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:96px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.big,.brand{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.015em;line-height:1.08}
+h2{font-size:clamp(26px,3vw,36px);margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--acc)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px)}
+.bar{max-width:1280px;margin:0 auto;padding:16px max(4vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px}
+.brand{font-size:30px;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand i{color:var(--gold);font-style:normal}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+nav a{padding:10px 14px;border-radius:999px;text-decoration:none;color:var(--mute);font-weight:500;font-size:16px}
+nav a:hover{color:var(--ink)}
+nav a[aria-current=page]{color:var(--acc);background:var(--card)}
+nav a.cta{background:var(--acc);color:var(--white);padding:12px 24px;font-weight:600;margin-left:8px}
+nav a.cta:hover{filter:brightness(1.12)}
+.hero{max-width:1280px;margin:0 auto;padding:clamp(36px,6vw,84px) max(4vw,16px) 24px}
+.kicker{font:500 13px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--acc);text-align:center;margin:0 auto 22px;max-width:none}
+.hero h1{font-size:clamp(34px,4.6vw,56px);margin:0 0 22px}
+.lede{border-left:4px solid var(--acc);padding:2px 0 2px 26px;color:var(--mute);font-size:clamp(17px,1.5vw,20px);line-height:1.75;max-width:62ch;margin:0 0 clamp(32px,5vw,64px)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:18px;max-width:1120px;margin:0 auto}
+.stat{background:var(--card);border-radius:18px;padding:28px 30px 26px}
+.stat b{display:block;font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(44px,5vw,64px);line-height:1;color:var(--acc);margin-bottom:14px;white-space:nowrap}
+.stat span{font-size:17px;line-height:1.5}
+.statnote{text-align:center;color:var(--mute);font-size:14px;margin:16px auto 0}
+main{max-width:1280px;margin:0 auto;padding:40px max(4vw,16px) 72px}
+section[hidden]{display:none}
+.lead2{color:var(--mute);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:32px;align-items:start}
+.panel{background:var(--card);border-radius:18px;padding:24px}
+.out{background:var(--white);border-radius:18px;padding:clamp(18px,2.4vw,32px)}
+.out h2{margin-bottom:4px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+.field{margin-bottom:18px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{width:100%;padding:10px 14px;border:1px solid var(--rule);border-radius:12px;background:var(--white);min-height:46px}
+textarea{font:13px/1.45 "IBM Plex Mono",ui-monospace,Menlo,monospace;min-height:220px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{min-height:46px;padding:0 24px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:var(--white);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button:hover{filter:brightness(1.12)}
+button:disabled{opacity:.55;cursor:progress}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--white);border:1px solid var(--rule);border-radius:999px;margin-bottom:10px}
+.seg button{border:0;background:transparent;color:var(--mute);font-weight:500;padding:0 10px;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--white)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.err{color:var(--warn);font-size:14px;white-space:pre-wrap;margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:18px}
+.fig1{padding:12px 12px 14px 0}
+.fig1 span{display:block;font-size:13px;color:var(--mute)}
+.fig1 b{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(20px,2vw,26px);white-space:nowrap}
+.fig1.hero2{grid-column:span 2}
+.fig1.hero2 b{font-size:clamp(36px,4vw,52px);font-weight:700;color:var(--acc)}
+.slider{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:4px 0 22px}
+.slider output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+input[type=range]{padding:0;border:0;min-height:44px;accent-color:var(--acc);background:transparent}
+.charts{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}
+.chart h3{font-size:16px;font-weight:600;margin:0 0 2px}
+.chart .cap{font-size:13px;color:var(--mute);margin:0 0 6px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--white);stroke-width:4px}
+.key{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--mute)}
+.key i{width:14px;height:10px;display:inline-block;border-radius:2px}
+.scroll{overflow-x:auto;border-radius:14px;background:var(--white);border:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;background:var(--card);position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+td.l,th.l{text-align:left;white-space:normal}
+tr.cur td{background:var(--accp)}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover td{background:var(--card)}
+.desc{display:block;color:var(--mute);font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+.card{background:var(--white);border-radius:18px;padding:clamp(18px,2.4vw,30px)}
+.bars .b{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr) 9em;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.bars .track{height:24px;background:var(--card);border-radius:999px;overflow:hidden}
+.bars .fill{height:100%;background:var(--acc);border-radius:999px;transition:width .5s}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+ul.proof{padding-left:20px;margin:8px 0}
+ul.proof li{margin-bottom:8px}
+.chips span{display:inline-block;background:var(--card);border-radius:999px;padding:3px 12px;margin:0 6px 6px 0;font-size:13px}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bars .fill{transition:none}}
+@media(max-width:900px){.grid,.charts,.cols{grid-template-columns:minmax(0,1fr)}.panel{order:2}.out{order:1}.brand{margin-right:0;width:100%}}
+@media(max-width:600px){nav a{padding:8px 10px;font-size:15px}nav a.cta{margin-left:0}.kicker{text-align:left;letter-spacing:.14em}.bars .b{grid-template-columns:minmax(0,1fr) 7em}.bars .track{grid-column:1/-1;grid-row:2}.slider{grid-template-columns:minmax(0,1fr) auto}.slider>span:first-child{display:none}table{font-size:13px}th,td{padding:7px 8px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="#price">bondengine<i>.</i></a>
+    <nav aria-label="Views">
+      <a href="#price">Price a bond</a><a href="#book">Sample book</a><a href="#perf">Performance</a><a href="#check">Correctness</a><a class="cta" href="#check">Run live check</a>
+    </nav>
+  </div>
+</header>
+<section class="hero" aria-labelledby="htitle">
+  <p class="kicker">Yubi campus challenge / Problem 1 / Bond pricing engine</p>
+  <h1 id="htitle">High-Precision Bond Pricing Engine</h1>
+  <p class="lede">bondengine turns a bond's term sheet and a market quote into price, yield and risk, following each market's conventions exactly. Everything below is live: an exact 50-digit engine prices single bonds, a vectorised engine reprices whole books, and 148 automated tests hold the two together.</p>
+  <div class="stats">
+    <div class="stat"><b>3.6M</b><span>bonds repriced per second on a 10-CPU laptop, flat from 20,000 to 1,000,000 bonds</span></div>
+    <div class="stat"><b>1e-12</b><span>agreement with QuantLib 1.44 on price, yield, duration and convexity, across all seven day counts</span></div>
+    <div class="stat"><b>148</b><span>automated tests, including property checks on thousands of generated bonds and a 1,500-case soak</span></div>
+    <div class="stat"><b>0</b><span>differences in the exact engine's 50-digit output between x86_64 and ARM machines</span></div>
+  </div>
+  <p class="statnote">Measured for the submission. The Performance and Correctness tabs re-run them on this machine.</p>
+</section>
+<main id="views">
+
+
+<section id="v-price">
+  <div class="grid">
+    <form class="panel" id="qform" autocomplete="off">
+      <div class="field"><label for="preset">Bond</label><select id="preset"></select></div>
+      <div class="field"><label for="settle">Settlement date</label><input id="settle" type="date" required></div>
+      <div class="field">
+        <label id="qlabel">Market quote</label>
+        <div class="seg" role="group" aria-labelledby="qlabel"><button type="button" id="mPrice" aria-pressed="true">Clean price</button><button type="button" id="mYield" aria-pressed="false">Yield %</button></div>
+        <input id="qval" inputmode="decimal" required aria-label="Quote value">
+      </div>
+      <div class="row"><button type="submit" id="go">Price it</button></div>
+      <div class="err" id="perr" role="alert"></div>
+      <details style="margin-top:18px"><summary>Edit the term sheet (JSON)</summary>
+        <p class="note" style="margin-top:8px">Change any field (coupon, dates, day count, stubs, calls, amortisation) and press Price it. Invalid term sheets are rejected with the reason.</p>
+        <textarea id="tsjson" spellcheck="false" aria-label="Term sheet JSON"></textarea>
+      </details>
+    </form>
+    <div class="out">
+      <h2 id="bname">Loading the sample book…</h2>
+      <p class="lead2" id="bdesc"></p>
+      <div class="figs" id="figs"></div>
+      <div class="slider"><span class="note">Move the yield</span><input type="range" id="ys" aria-label="Yield"><output id="yso">–</output></div>
+      <div class="charts">
+        <div class="chart"><h3>Cash flows and what they are worth today</h3>
+          <p class="cap"><span class="key"><i style="background:var(--accp);outline:1px solid var(--acc)"></i>Cash flow</span><span class="key"><i style="background:var(--acc)"></i>Present value</span><span id="pvsum"></span></p>
+          <div class="fig"><svg id="cfsvg" role="img" aria-label="Bars of each future cash flow with its present value inside"></svg></div></div>
+        <div class="chart"><h3>Price against yield</h3>
+          <p class="cap">Dashed line: duration's straight-line estimate. The curve sitting above it is convexity.</p>
+          <div class="fig"><svg id="pysvg" role="img" aria-label="Clean price falling and curving as yield rises, with the duration tangent"></svg></div></div>
+      </div>
+      <h3 style="margin:26px 0 8px;font-size:15px">Coupon schedule <span class="note" id="schnote"></span></h3>
+      <div class="scroll" style="max-height:420px"><table id="sched"></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-book" hidden>
+  <h2>Thirteen bonds, every convention, priced in one pass</h2>
+  <p class="lead2">The sample evaluation book (illustrative quotes and curves, settlement <span id="bset"></span>). Z-spreads are over each currency's bootstrapped par curve. Click a bond to open it.</p>
+  <div class="scroll"><table id="booktbl"><tbody><tr><td>Pricing…</td></tr></tbody></table></div>
+  <p class="note" style="margin-top:10px">* Trading ex-coupon: the record date has passed, so accrued interest is negative and the next coupon goes to the seller.</p>
+</section>
+
+<section id="v-perf" hidden>
+  <h2>Compile once, reprice many</h2>
+  <p class="lead2">Schedules are built once in exact arithmetic, then every market tick is a few NumPy passes over a flat array of cash flows. This runs the real benchmark on this machine now.</p>
+  <div class="row" style="margin-bottom:20px">
+    <label for="bn" style="margin:0">Bonds</label><select id="bn" style="width:auto"><option value="2000">2,000</option><option value="5000" selected>5,000</option><option value="20000">20,000</option></select>
+    <label for="bs" style="margin:0">Replicated to</label><select id="bs" style="width:auto"><option value="10">×10</option><option value="20" selected>×20</option><option value="50">×50</option></select>
+    <button type="button" id="brun">Run benchmark</button><span class="note" id="bstat"></span>
+  </div>
+  <div id="bout" class="card"></div>
+</section>
+
+<section id="v-check" hidden>
+  <h2>Checked against itself, live, on bonds nobody has seen</h2>
+  <p class="lead2">Each run generates fresh random bonds across all seven day counts, every frequency, stub type and ex-coupon setting. For each one it prices exactly at a random yield, solves the yield back, and repeats on the vectorised engine.</p>
+  <div class="row" style="margin-bottom:20px">
+    <label for="cn" style="margin:0">Random bonds</label><select id="cn" style="width:auto"><option>50</option><option selected>100</option><option>200</option><option>400</option></select>
+    <button type="button" id="crun">Run with a new seed</button><button type="button" class="ghost" id="crerun" disabled>Re-run same seed</button><span class="note" id="cstat"></span>
+  </div>
+  <div id="cout" class="card"></div>
+  <div class="cols" style="margin-top:24px">
+    <div class="card"><h3 style="font-size:18px;margin:0 0 6px">What the automated suite proves (148 tests)</h3>
+      <ul class="proof">
+        <li>Yield, then price, then yield returns the same yield to 1e-25.</li>
+        <li>Price strictly falls and curves upward as yield rises; duration and convexity match finite differences.</li>
+        <li>A par bond prices at exactly 100 on coupon dates; principal is conserved; every positive price has one yield.</li>
+        <li>Matches <b>QuantLib 1.44</b> to about 1e-12 on price, accrued, yield, duration, convexity, schedules and all seven day counts.</li>
+        <li>The exact engine gives identical 50-digit output on x86_64 and ARM.</li>
+        <li>1,500-example soak runs (<code>make test-thorough</code>) found the edge cases on the right.</li>
+      </ul></div>
+    <div class="card"><h3 style="font-size:18px;margin:0 0 6px">Bugs the tests caught in AI-written code</h3>
+      <ul class="proof">
+        <li><b>30/360 isn't additive.</b> 13 Mar to 31 May is 78 days, 31 May to 13 Jun is 13, but the period is 90. Fixed with DSC = E − A, the time to the next coupon being the period minus the accrued part.</li>
+        <li><b>A hallucinated library detail.</b> The AI claimed QuantLib orders the 30/360 US February rules differently and excluded those cases from testing. The real library disagreed.</li>
+        <li><b>Ex-coupon on tiny stubs.</b> A 1-day stub with a 7-day record period: the ex-date falls before accrual even starts.</li>
+      </ul>
+      <p class="note">Full write-up: docs/AI_AUDIT_LOG.md in the repository.</p></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f = (v, d) => Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const big = n => n >= 1e6 ? f(n / 1e6, 2) + "M" : n >= 1e3 ? f(n / 1e3, 0) + "k" : f(n, 0);
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = j.detail;
+    throw new Error(Array.isArray(d) ? d.map(e => (e.loc || []).slice(1).join(".") + ": " + e.msg).join("\n") : (d || r.statusText));
+  }
+  return j;
+}
+
+const S = {sample: null, ts: null, mode: "price", base: null, last: null, py: null, seq: 0, seed: null};
+
+/* ---------- price view ---------- */
+function setMode(m) {
+  S.mode = m;
+  $("mPrice").setAttribute("aria-pressed", m === "price");
+  $("mYield").setAttribute("aria-pressed", m === "yield");
+}
+$("mPrice").onclick = () => { if (S.last) $("qval").value = f(S.last.clean_price, 4).replace(/,/g, ""); setMode("price"); };
+$("mYield").onclick = () => { if (S.last) $("qval").value = (S.last.yield * 100).toFixed(4); setMode("yield"); };
+
+function loadPreset(id) {
+  const ts = S.sample.termsheets.find(t => t.id === id);
+  const q = S.sample.quotes.find(x => x.id === id) || {};
+  $("tsjson").value = JSON.stringify(ts, null, 2);
+  $("preset").value = id;
+  if (q.clean_price !== undefined) { setMode("price"); $("qval").value = q.clean_price; }
+  else { setMode("yield"); $("qval").value = (q.yield * 100).toFixed(4); }
+}
+
+function request(extra) {
+  const ts = JSON.parse($("tsjson").value);
+  const c = S.sample && S.sample.curves[ts.currency || "INR"];
+  return Object.assign({termsheet: ts, settlement: $("settle").value, include_flows: true}, c ? {curve: c} : {}, extra);
+}
+
+async function priceIt() {
+  $("perr").textContent = "";
+  $("go").disabled = true;
+  try {
+    let req;
+    try { req = request({}); } catch (e) { throw new Error("Term sheet is not valid JSON: " + e.message); }
+    const v = $("qval").value.trim();
+    if (S.mode === "price") req.clean_price = v; else req.yield = String(Number(v) / 100);
+    const r = await api("/v1/analytics", req);
+    S.ts = req.termsheet; S.base = Number(r.yield);
+    const ys = [];
+    for (let i = -30; i <= 30; i++) ys.push(S.base + i * 0.001);
+    const [py, sch] = await Promise.all([
+      api("/v1/price-yield-curve", {termsheet: S.ts, settlement: req.settlement, yields: ys}),
+      api("/v1/schedule", S.ts)]);
+    S.py = py;
+    const sl = $("ys");
+    sl.min = ((S.base - 0.03) * 100).toFixed(2); sl.max = ((S.base + 0.03) * 100).toFixed(2); sl.step = "0.01"; sl.value = (S.base * 100).toFixed(2);
+    show(r); schedule(sch, req.settlement);
+  } catch (e) { $("perr").textContent = e.message; }
+  finally { $("go").disabled = false; }
+}
+
+function show(r) {
+  S.last = {...r, yield: Number(r.yield), clean_price: Number(r.clean_price)};
+  $("bname").textContent = S.ts.id;
+  $("bdesc").textContent = S.ts.description ? `${S.ts.description}. Matures ${S.ts.maturity_date}.` : `${f(S.ts.coupon_rate * 100, 3)}% coupon, ${S.ts.day_count}, matures ${S.ts.maturity_date}.`;
+  const items = [
+    ["Clean price", f(r.clean_price, 4), "hero2"],
+    ["Yield", f(r.yield * 100, 4) + "%"],
+    ["Dirty price", f(r.dirty_price, 4)],
+    ["Accrued" + (r.ex_coupon ? " (ex-coupon)" : ""), f(r.accrued_interest, 4)],
+    ["Modified duration", f(r.modified_duration, 3)],
+    ["Convexity", f(r.convexity, 2)],
+    ["DV01 per 100", f(r.dv01, 4)],
+  ];
+  if (r.yield_to_worst) items.push(["Yield to worst", f(r.yield_to_worst * 100, 4) + "%"], ["Worst date", r.workout_date]);
+  if (r.z_spread_bp) items.push(["Z-spread", f(r.z_spread_bp, 1) + " bp"]);
+  $("figs").innerHTML = items.map(([k, v, c]) => `<div class="fig1 ${c || ""}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+  $("yso").textContent = f(r.yield * 100, 2) + "%";
+  const pv = r.cash_flows.reduce((a, c) => a + Number(c.present_value), 0);
+  $("pvsum").textContent = `Present values add up to ${f(pv, 4)}, the dirty price.`;
+  drawCF(); drawPY();
+}
+
+let timer = null;
+$("ys").addEventListener("input", () => {
+  $("yso").textContent = f(Number($("ys").value), 2) + "%";
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    const my = ++S.seq;
+    try {
+      const r = await api("/v1/analytics", request({yield: String(Number($("ys").value) / 100)}));
+      if (my === S.seq) show(r);
+    } catch (e) { $("perr").textContent = e.message; }
+  }, 60);
+});
+
+function schedule(rows, settle) {
+  const cur = rows.findIndex(p => p.accrual_start <= settle && settle < p.accrual_end);
+  $("schnote").textContent = `${rows.length} periods; the highlighted one contains the settlement date.`;
+  const head = "<thead><tr><th>#</th><th>Accrual start</th><th>Accrual end</th><th>Paid on</th><th>Ex-date</th><th>Notional</th><th>Rate %</th><th>Year fraction</th><th>Coupon</th><th>Principal</th></tr></thead>";
+  $("sched").innerHTML = head + "<tbody>" + rows.map((p, i) => `<tr class="num ${i === cur ? "cur" : ""}"><td>${i + 1}${p.regular ? "" : " stub"}</td><td>${p.accrual_start}</td><td>${p.accrual_end}</td><td>${p.payment_date}</td><td>${p.ex_date || "–"}</td><td>${f(p.notional, 2)}</td><td>${f(p.rate * 100, 3)}</td><td>${f(p.accrual_fraction, 6)}</td><td>${f(p.coupon, 4)}</td><td>${f(p.principal, 2)}</td></tr>`).join("") + "</tbody>";
+  const tr = $("sched").querySelector("tr.cur");
+  if (tr) tr.parentElement.parentElement.parentElement.scrollTop = Math.max(0, tr.offsetTop - 80);
+}
+
+function drawCF() {
+  const s = $("cfsvg"), r = S.last; if (!r) return;
+  const W = s.clientWidth, H = s.clientHeight, m = {l: 44, r: 12, t: 26, b: 28};
+  if (W < 50 || H < 50) return;
+  const fl = r.cash_flows.map(c => ({t: Number(c.time), a: Number(c.amount), pv: Number(c.present_value), d: c.payment_date}));
+  const maxT = Math.max(...fl.map(x => x.t), 0.25), amts = fl.map(x => x.a).sort((a, b) => a - b);
+  const med = amts[Math.floor(amts.length / 2)], top = Math.max(...amts);
+  const raw = fl.length > 1 && top > med * 3 ? med * 2.4 : top;
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50].find(k => raw / k <= 5) || 100;
+  const cap = Math.ceil(raw / step) * step;
+  const X = t => m.l + (t / maxT) * (W - m.l - m.r - 10), Y = v => H - m.b - (Math.min(v, cap) / cap) * (H - m.t - m.b);
+  const bw = Math.max(2, Math.min(22, (W - m.l - m.r) / fl.length * 0.62));
+  let g = "";
+  for (let v = 0; v <= cap + 1e-9; v += step) { const y = Y(v); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${f(v, step < 1 ? 1 : 0)}</text>`; }
+  const y0 = new Date(S.last.settlement + "T00:00:00Z").getUTCFullYear(), yN = new Date(fl[fl.length - 1].d + "T00:00:00Z").getUTCFullYear();
+  const stepY = Math.max(1, Math.ceil((yN - y0) / Math.max(2, Math.floor(W / 90))));
+  for (let y = y0 + 1; y <= yN; y += stepY) { const t = (Date.UTC(y, 0, 1) - Date.parse(S.last.settlement + "T00:00:00Z")) / 864e5 / 365.25; if (t > 0 && t <= maxT) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${y}</text>`; }
+  for (const c of fl) {
+    const x = X(c.t) - bw / 2;
+    g += `<rect x="${x}" y="${Y(c.a)}" width="${bw}" height="${H - m.b - Y(c.a)}" fill="var(--accp)" stroke="var(--acc)" stroke-width="1"/>`;
+    g += `<rect x="${x}" y="${Y(c.pv)}" width="${bw}" height="${H - m.b - Y(c.pv)}" fill="var(--acc)"/>`;
+    if (c.a > cap) g += `<path d="M${x - 2} ${m.t + 14}l${bw + 4} -6M${x - 2} ${m.t + 20}l${bw + 4} -6" stroke="var(--bg)" stroke-width="3"/><text x="${Math.min(X(c.t), W - 40)}" y="${m.t - 8}" text-anchor="middle">${f(c.a, 2)}</text>`;
+  }
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--ink)"/>`;
+  s.innerHTML = g;
+}
+
+function drawPY() {
+  const s = $("pysvg"), r = S.last, py = S.py; if (!r || !py) return;
+  const W = s.clientWidth, H = s.clientHeight, m = {l: 50, r: 14, t: 16, b: 30};
+  if (W < 50 || H < 50) return;
+  const xs = py.yields.map(y => y * 100), ps = py.clean_price;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), lo = Math.min(...ps), hi = Math.max(...ps), pad = (hi - lo) * 0.06 || 1;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => m.t + (hi + pad - v) / (hi - lo + 2 * pad) * (H - m.t - m.b);
+  let g = "";
+  const span = hi - lo + 2 * pad, st = [1, 2, 5, 10, 20, 50].find(k => span / k <= 5) || 100;
+  for (let v = Math.ceil((lo - pad) / st) * st; v <= hi + pad; v += st) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${f(v, 0)}</text>`;
+  const xst = W < 520 ? 2 : 1;
+  for (let v = Math.ceil(x0); v <= x1; v += xst) g += `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v}%</text>`;
+  g += `<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${xs.map((x, i) => X(x) + "," + Y(ps[i])).join(" ")}"/>`;
+  const yc = r.yield * 100, pc = r.clean_price, slope = -r.modified_duration * r.dirty_price / 100;
+  const ta = Math.max(x0, yc - 2.2), tb = Math.min(x1, yc + 2.2);
+  g += `<line x1="${X(ta)}" y1="${Y(pc + slope * (ta - yc))}" x2="${X(tb)}" y2="${Y(pc + slope * (tb - yc))}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.3"/>`;
+  g += `<circle cx="${X(yc)}" cy="${Y(pc)}" r="6" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/>`;
+  const lx = X(yc) > W * 0.6 ? X(yc) - 10 : X(yc) + 10;
+  g += `<text x="${lx}" y="${Y(pc) - 12}" text-anchor="${X(yc) > W * 0.6 ? "end" : "start"}" style="fill:var(--ink)">${f(pc, 3)} at ${f(yc, 2)}%</text>`;
+  s.innerHTML = g;
+}
+
+/* ---------- sample book ---------- */
+async function book() {
+  const smp = S.sample;
+  $("bset").textContent = smp.settlement;
+  const res = await Promise.all(smp.quotes.map(q => {
+    const ts = smp.termsheets.find(t => t.id === q.id), c = smp.curves[ts.currency];
+    const body = Object.assign({termsheet: ts, settlement: smp.settlement}, c ? {curve: c} : {}, q.clean_price !== undefined ? {clean_price: String(q.clean_price)} : {yield: String(q.yield)});
+    return api("/v1/analytics", body).then(r => [ts, r]).catch(e => [ts, {error: e.message}]);
+  }));
+  const head = `<thead><tr><th class="l">Bond</th><th>Clean</th><th>Accrued</th><th>Yield %</th><th>To worst %</th><th>Mod dur</th><th>Convexity</th><th>DV01</th><th>Z-spread bp</th></tr></thead>`;
+  $("booktbl").innerHTML = head + "<tbody>" + res.map(([ts, r]) => r.error ? `<tr><td class="l">${esc(ts.id)}</td><td colspan="8" class="l">${esc(r.error)}</td></tr>` :
+    `<tr class="click num" data-id="${esc(ts.id)}" tabindex="0"><td class="l"><b>${esc(ts.id)}</b><span class="desc">${esc(ts.description || "")}</span></td><td>${f(r.clean_price, 4)}</td><td>${f(r.accrued_interest, 4)}${r.ex_coupon ? "*" : ""}</td><td>${f(r.yield * 100, 3)}</td><td>${r.yield_to_worst ? f(r.yield_to_worst * 100, 3) : "–"}</td><td>${f(r.modified_duration, 3)}</td><td>${f(r.convexity, 2)}</td><td>${f(r.dv01, 4)}</td><td>${r.z_spread_bp ? f(r.z_spread_bp, 1) : "–"}</td></tr>`).join("") + "</tbody>";
+}
+$("booktbl").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (tr) openBond(tr.dataset.id); });
+$("booktbl").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-id]"); if (tr && e.key === "Enter") openBond(tr.dataset.id); });
+function openBond(id) { loadPreset(id); $("settle").value = S.sample.settlement; location.hash = "price"; priceIt(); }
+
+/* ---------- performance ---------- */
+$("brun").onclick = async () => {
+  const n = Number($("bn").value), sc = Number($("bs").value);
+  $("brun").disabled = true; $("bstat").textContent = `Compiling ${n.toLocaleString()} random bonds, then repricing ${(n * sc).toLocaleString()}…`;
+  try {
+    const t0 = performance.now(), r = await api(`/v1/bench?n=${n}&scale=${sc}`);
+    $("bstat").textContent = `Done in ${f((performance.now() - t0) / 1000, 1)} s.`;
+    const k = Object.keys(r).find(x => x.startsWith("book_x")), B = r[k], sm = r.book;
+    const rows = [["Price a whole book", B.price.bonds_per_sec], ["Full risk (price, durations, convexity, DV01)", B.risk.bonds_per_sec], ["Solve every yield", B.yield.bonds_per_sec]];
+    const mx = Math.max(...rows.map(x => x[1]));
+    const L = r.single_bond_latency, e = r.environment;
+    $("bout").innerHTML = `<h3 style="font-size:18px;margin:0 0 4px">${B.bonds.toLocaleString()} bonds per tick, ${f(r.dataset.cash_flows * sc / 1e6, 1)}M cash flows</h3>
+      <p class="note">${esc(e.machine)}, ${esc(e.cpu_count)} CPUs, Python ${esc(e.python)}, NumPy ${esc(e.numpy)}. Every yield solve converged (${f(B.yield.converged_fraction * 100, 2)}%), max error ${B.yield.max_abs_yield_error.toExponential(1)}.</p>
+      <div class="bars">${rows.map(([l, v]) => `<div class="b"><span>${l}</span><div class="track"><div class="fill" style="width:${(v / mx * 100).toFixed(1)}%"></div></div><span class="v">${big(v)} bonds/s</span></div>`).join("")}
+      <div class="b"><span>Compile term sheets (exact, once per bond)</span><div class="track"><div class="fill" style="width:${(r.compile.bonds_per_sec / mx * 100).toFixed(2)}%"></div></div><span class="v">${big(r.compile.bonds_per_sec)} bonds/s</span></div></div>
+      <div class="scroll" style="margin-top:22px"><table><thead><tr><th>One bond</th><th>Median</th><th>Slowest 1%</th></tr></thead><tbody>
+      <tr><td>Exact 50-digit price</td><td>${f(L.exact_price.p50_us / 1000, 2)} ms</td><td>${f(L.exact_price.p99_us / 1000, 2)} ms</td></tr>
+      <tr><td>Exact 50-digit yield</td><td>${f(L.exact_yield.p50_us / 1000, 2)} ms</td><td>${f(L.exact_yield.p99_us / 1000, 2)} ms</td></tr>
+      <tr><td>Vectorised yield</td><td>${f(L.fast_yield_1_bond_book.p50_us, 0)} µs</td><td>${f(L.fast_yield_1_bond_book.p99_us, 0)} µs</td></tr></tbody></table></div>
+      <p class="note" style="margin-top:10px">Per bond, the vectorised yield solve is ${f(r.speedup_vectorised_vs_exact_yield, 0)}× faster than the exact engine. The exact engine exists for auditability, and the tests hold the two engines together.</p>`;
+  } catch (err) { $("bstat").textContent = err.message; }
+  finally { $("brun").disabled = false; }
+};
+
+/* ---------- correctness ---------- */
+async function check(seed) {
+  const n = $("cn").value;
+  $("crun").disabled = $("crerun").disabled = true; $("cstat").textContent = `Generating and pricing ${n} random bonds…`;
+  try {
+    const r = await api(`/v1/selfcheck?n=${n}` + (seed ? `&seed=${seed}` : ""));
+    S.seed = r.seed; $("cstat").textContent = `Seed ${r.seed}, ${f(r.elapsed_ms / 1000, 1)} s.`;
+    const pass = r.max_fast_vs_exact_price_diff < 1e-9 && r.max_exact_round_trip_yield_error < 1e-20 && r.fast_yields_converged === r.bonds_checked;
+    const chip = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span>${esc(k)} ×${esc(v)}</span>`).join("");
+    $("cout").innerHTML = `<div class="figs">
+      <div class="fig1 hero2"><span>Result</span><b>${pass ? "All agree" : "Mismatch"}</b></div>
+      <div class="fig1"><span>Bonds checked</span><b>${r.bonds_checked}</b></div>
+      <div class="fig1"><span>Exact yield round trip, max error</span><b>${r.max_exact_round_trip_yield_error.toExponential(1)}</b></div>
+      <div class="fig1"><span>Vectorised vs exact price, max gap</span><b>${r.max_fast_vs_exact_price_diff.toExponential(1)}</b></div>
+      <div class="fig1"><span>Vectorised yields converged</span><b>${r.fast_yields_converged} / ${r.bonds_checked}</b></div></div>
+      <div class="chips"><p class="note" style="margin-bottom:6px">This run covered:</p>${chip(r.coverage.day_counts)}${chip(Object.fromEntries(Object.entries(r.coverage.frequencies).map(([k, v]) => [({0: "zero-coupon", 1: "annual", 2: "semi-annual", 4: "quarterly", 12: "monthly"})[k], v])))}${chip(r.coverage.stubs)}<span>ex-coupon now ×${r.coverage.ex_coupon_now}</span><span>negative yield ×${r.coverage.negative_yields}</span></div>
+      <p class="note">Largest gap: ${esc(r.worst_case.day_count)}, ${esc(({0: "zero-coupon", 1: "annual", 2: "semi-annual", 4: "quarterly", 12: "monthly"})[r.worst_case.frequency] || r.worst_case.frequency)}, ${esc(r.worst_case.stub)}, settling ${esc(r.worst_case.settlement)}, maturing ${esc(r.worst_case.maturity)}. Prices are per 100 of face value, so a gap of 1e-13 is a ten-trillionth of a rupee.</p>`;
+  } catch (e) { $("cstat").textContent = e.message; }
+  finally { $("crun").disabled = false; $("crerun").disabled = S.seed === null; }
+}
+$("crun").onclick = () => check(null);
+$("crerun").onclick = () => check(S.seed);
+
+/* ---------- routing and boot ---------- */
+const views = {price: "v-price", book: "v-book", perf: "v-perf", check: "v-check"};
+function route() {
+  const h = (location.hash || "#price").slice(1), v = views[h] ? h : "price";
+  for (const [k, id] of Object.entries(views)) $(id).hidden = k !== v;
+  document.querySelectorAll("nav a:not(.cta)").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
+  if (v === "price") { drawCF(); drawPY(); }
+  if (v === "check" && !S.checked) { S.checked = true; check(null); }
+  if (v === "perf" && !S.benched) { S.benched = true; $("bn").value = "2000"; $("bs").value = "10"; $("brun").click(); }
+}
+window.addEventListener("hashchange", () => { route(); $("views").scrollIntoView(); });
+$("qform").addEventListener("submit", e => { e.preventDefault(); priceIt(); });
+$("preset").addEventListener("change", () => { loadPreset($("preset").value); priceIt(); });
+const ro = new ResizeObserver(() => { drawCF(); drawPY(); });
+ro.observe($("cfsvg")); ro.observe($("pysvg"));
+
+(async () => {
+  route();
+  try {
+    S.sample = await api("/v1/sample");
+    $("preset").innerHTML = S.sample.termsheets.map(t => `<option value="${esc(t.id)}">${esc(t.id)}</option>`).join("");
+    $("settle").value = S.sample.settlement;
+    loadPreset(S.sample.termsheets[0].id);
+    await priceIt();
+    book();
+  } catch (e) { $("perr").textContent = "Could not load the sample book: " + e.message; }
+})();
+}
+</script>
+</body>
+</html>

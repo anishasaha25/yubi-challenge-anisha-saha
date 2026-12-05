@@ -7,12 +7,21 @@ are not cut down to binary floats on the way out.
 
 from __future__ import annotations
 
+import json
+import os
+import random
+import time
+from collections import Counter
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
-from . import pricing
+import numpy as np
+
+from . import fast, pricing
 from .bond import Bond
 from .curve import ZeroCurve, z_spread
+from .synthetic import random_book, settlement_inside
 from .termsheet import TermSheet
 
 
@@ -43,6 +52,7 @@ def analyze(
     yield_: Decimal | str | None = None,
     curve: ZeroCurve | None = None,
     digits: int | None = 12,
+    include_flows: bool = False,
 ) -> dict:
     """Full analytics for one bond from exactly one of a clean price or a yield."""
     if (clean_price is None) == (yield_ is None):
@@ -59,7 +69,101 @@ def analyze(
         out["z_spread_bp"] = str(round(z_spread(bond, settlement, curve, float(a.clean)) * 1e4, 4))
     if digits is not None:
         out = {k: (str(round(Decimal(v), digits)) if k in _NUMERIC else v) for k, v in out.items()}
+    if include_flows:
+        nd = 12 if digits is None else digits
+        out["cash_flows"] = [
+            {
+                "payment_date": cf.payment_date.isoformat(),
+                "amount": str(round(cf.amount, nd)),
+                "time": str(round(cf.time, nd)),
+                "discount_factor": str(round(cf.discount_factor, nd)),
+                "present_value": str(round(cf.present_value, nd)),
+            }
+            for cf in pricing.cash_flows(bond, settlement, y)
+        ]
     return out
+
+
+def price_yield_curve(ts: TermSheet, settlement: date, yields: list[float]) -> list[float]:
+    """Clean price at each yield, computed in one vectorised call (one bond, tiled)."""
+    book = fast.compile_book([Bond(ts)], settlement)
+    return fast.clean_prices(fast.tile(book, len(yields)), np.asarray(yields, dtype=np.float64)).tolist()
+
+
+def self_check(n: int = 100, seed: int | None = None) -> dict:
+    """Live out-of-sample check on ``n`` random bonds across every convention.
+
+    For each bond: exact price at a random yield, exact yield back from that
+    price (round trip), and the vectorised engine on the same inputs.
+    """
+    seed = random.SystemRandom().randrange(1, 10**9) if seed is None else seed
+    rng = random.Random(seed)
+    t0 = time.perf_counter()
+    rows = []
+    for ts in random_book(n, seed=seed):
+        bond = Bond(ts)
+        s = settlement_inside(ts, rng)
+        if not any(t > 0 for t in bond.flows(s).times):
+            continue  # yield undefined (all flows at T=0); covered by unit tests
+        y = Decimal(f"{rng.uniform(-0.01, 0.2):.6f}")
+        clean = pricing.clean_price(bond, s, y)
+        y_back = pricing.yield_from_clean(bond, s, clean)
+        rows.append((ts, bond, s, y, clean, abs(y_back - y)))
+    flowsets = [b.flows(s) for _, b, s, _, _, _ in rows]
+    book = fast.compile_flowsets([ts.id for ts, *_ in rows], flowsets)
+    ys = np.array([float(r[3]) for r in rows])
+    exact_clean = np.array([float(r[4]) for r in rows])
+    fast_clean = fast.clean_prices(book, ys)
+    fast_y, ok = fast.solve_yields(book, exact_clean)
+    diffs = np.abs(fast_clean - exact_clean)
+    worst = int(np.argmax(diffs))
+    w_ts = rows[worst][0]
+    return {
+        "seed": seed,
+        "bonds_checked": len(rows),
+        "max_exact_round_trip_yield_error": float(max(r[5] for r in rows)),
+        "max_fast_vs_exact_price_diff": float(diffs.max()),
+        "max_fast_yield_error": float(np.nanmax(np.abs(fast_y - ys))),
+        "fast_yields_converged": int(ok.sum()),
+        "worst_case": {
+            "day_count": w_ts.day_count.value,
+            "frequency": w_ts.frequency,
+            "stub": w_ts.stub.value,
+            "settlement": rows[worst][2].isoformat(),
+            "maturity": w_ts.maturity_date.isoformat(),
+        },
+        "coverage": {
+            "day_counts": dict(Counter(r[0].day_count.value for r in rows)),
+            "frequencies": dict(Counter(str(r[0].frequency) for r in rows)),
+            "stubs": dict(Counter(r[0].stub.value for r in rows)),
+            "ex_coupon_now": sum(fs.ex_coupon for fs in flowsets),
+            "negative_yields": int(np.sum(ys < 0)),
+        },
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+    }
+
+
+def sample_dir() -> Path:
+    """Sample data: $BONDENGINE_DATA, else ./data/sample, else the repo copy."""
+    env = os.environ.get("BONDENGINE_DATA")
+    candidates = [Path(env)] if env else []
+    candidates += [Path.cwd() / "data" / "sample", Path(__file__).resolve().parents[2] / "data" / "sample"]
+    for c in candidates:
+        if (c / "termsheets.json").exists():
+            return c
+    raise FileNotFoundError("sample data not found; set BONDENGINE_DATA")
+
+
+def load_sample() -> dict:
+    d = sample_dir()
+    quotes = json.loads((d / "quotes.json").read_text())
+    curves = {k: v for k, v in json.loads((d / "curves.json").read_text()).items() if isinstance(v, dict)}
+    return {
+        "settlement": quotes["settlement"],
+        "termsheets": json.loads((d / "termsheets.json").read_text()),
+        "quotes": quotes["quotes"],
+        "curves": curves,
+    }
 
 
 _NUMERIC = frozenset(

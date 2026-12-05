@@ -1,11 +1,16 @@
-"""REST API (FastAPI). Run with ``bondengine serve``; OpenAPI docs at /docs.
+"""REST API and browser workbench (FastAPI). Run with ``bondengine serve``.
 
 Endpoints
 ---------
-POST /v1/analytics   term sheet + settlement + (clean_price | yield) -> full analytics
-POST /v1/schedule    term sheet -> cash-flow schedule
-POST /v1/batch/price many term sheets + yields -> clean prices (vectorised engine)
-GET  /healthz
+GET  /                       browser workbench (single static page, no build step)
+POST /v1/analytics           term sheet + settlement + (clean_price | yield) [+ curve] -> analytics
+POST /v1/schedule            term sheet -> cash-flow schedule
+POST /v1/price-yield-curve   term sheet + settlement + yields -> clean prices (vectorised engine)
+POST /v1/batch/price         many term sheets + yields -> prices and risk (vectorised engine)
+GET  /v1/sample              the sample book: term sheets, quotes, par curves
+GET  /v1/selfcheck?n=&seed=  live exact-vs-vectorised check on n random bonds
+GET  /v1/bench?n=&scale=     live benchmark (small sizes)
+GET  /healthz                liveness; OpenAPI docs at /docs
 
 Numbers are accepted as JSON numbers or strings and returned as strings, so
 no precision is lost to binary floating point at the boundary.
@@ -15,17 +20,28 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from importlib.resources import files
+from typing import Literal
 
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import __version__, fast
 from .bond import Bond, BondError
-from .engine import analyze, schedule_table
+from .curve import ZeroCurve
+from .engine import analyze, load_sample, price_yield_curve, schedule_table, self_check
 from .termsheet import TermSheet
 
 app = FastAPI(title="bondengine", version=__version__, description="Deterministic bond pricing engine")
+
+
+class CurveSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenors: list[float] = Field(min_length=1, max_length=200)
+    par_yields: list[float] = Field(min_length=1, max_length=200)
+    frequency: Literal[1, 2, 4, 12] = 2
 
 
 class AnalyticsRequest(BaseModel):
@@ -34,6 +50,8 @@ class AnalyticsRequest(BaseModel):
     settlement: date
     clean_price: Decimal | None = Field(default=None, gt=0)
     yield_: Decimal | None = Field(default=None, alias="yield")
+    curve: CurveSpec | None = None
+    include_flows: bool = False
 
     @model_validator(mode="after")
     def _one_quote(self) -> AnalyticsRequest:
@@ -55,6 +73,18 @@ class BatchRequest(BaseModel):
         return self
 
 
+class CurveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    termsheet: TermSheet
+    settlement: date
+    yields: list[float] = Field(min_length=1, max_length=2000)
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def workbench() -> str:
+    return files("bondengine").joinpath("static/index.html").read_text(encoding="utf-8")
+
+
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
@@ -63,9 +93,53 @@ def healthz() -> dict[str, str]:
 @app.post("/v1/analytics")
 def post_analytics(req: AnalyticsRequest) -> dict:
     try:
-        return analyze(req.termsheet, req.settlement, clean_price=req.clean_price, yield_=req.yield_)
+        curve = (
+            ZeroCurve.bootstrap_par(req.curve.tenors, req.curve.par_yields, req.curve.frequency)
+            if req.curve is not None
+            else None
+        )
+        return analyze(
+            req.termsheet,
+            req.settlement,
+            clean_price=req.clean_price,
+            yield_=req.yield_,
+            curve=curve,
+            include_flows=req.include_flows,
+        )
     except (BondError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/v1/price-yield-curve")
+def post_price_yield_curve(req: CurveRequest) -> dict:
+    try:
+        return {"yields": req.yields, "clean_price": price_yield_curve(req.termsheet, req.settlement, req.yields)}
+    except (BondError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/v1/sample")
+def get_sample() -> dict:
+    try:
+        return load_sample()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/v1/selfcheck")
+def get_selfcheck(n: int = Query(100, ge=5, le=400), seed: int | None = Query(None, ge=0)) -> dict:
+    return self_check(n, seed)
+
+
+@app.get("/v1/bench")
+def get_bench(n: int = Query(5000, ge=100, le=20000), scale: int = Query(20, ge=1, le=50)) -> dict:
+    import os
+
+    from .bench import run_bench
+
+    # Process-pool start-up costs ~1s; only fan out when each worker gets >= 2k bonds.
+    workers = max(1, min(os.cpu_count() or 1, n // 2000))
+    return run_bench(n=n, scale=scale, workers=workers)
 
 
 @app.post("/v1/schedule")

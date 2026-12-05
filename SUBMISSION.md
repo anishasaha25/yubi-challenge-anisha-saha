@@ -2,10 +2,10 @@
 **Candidate Name:** Anisha Saha
 **Institution & Roll Identifier:** VIT Chennai | 23BCE1541
 **GitHub Repository Link:** https://github.com/anishasaha25/yubi-challenge-anisha-saha
-**Target Commit Hash:** `9d198c0ef0f676baad65a2700fcdd35503d55246` (code freeze; the next commit only fills in this header)
+**Target Commit Hash:** `PENDING` (code freeze; the next commit only fills in this header)
 
 ## 1. Problem Definition
-Turn a term sheet and a quote into a price, yield and risk measures that are deterministic, exact to market conventions, and fast enough to revalue whole books every tick. The hard part is conventions (day counts, stubs, month-end rolls, ex-coupon periods, amortisation, calls), where errors give plausible but wrong prices.
+Turn a term sheet and a quote into price, yield and risk that are deterministic, convention-exact, and fast enough to revalue books every tick. Convention errors (day counts, stubs, month-end rolls, ex-coupon, amortisation, calls) give plausible but wrong prices.
 
 ## 2. Solution Approach with Use Case
 1. A desk submits a JSON term sheet. Strict validation rejects bad input up front.
@@ -17,13 +17,13 @@ Turn a term sheet and a quote into a price, yield and risk measures that are det
 **Trade-off:** two engines: exact (rational and 50-digit Decimal) for auditability, float64 for throughput, with parity enforced by tests.
 
 ## 3. User Interface
-A CLI and a FastAPI REST service (OpenAPI docs, batch endpoint). Numbers travel as strings, preserving 50-digit precision.
+Browser workbench (`make serve`): price any bond with a live yield slider, cash flows shrinking to present values, and the price–yield curve with its duration tangent; plus the sample book, a live benchmark and a live random-bond self-check. Also a CLI and REST API.
 
 ## 4. System Architecture & Technical Approach
 **Formulation (ICMA street convention):** Dirty = Σ CFₖ(1+y/m)^(−m·Tₖ). Tₖ adds up day-count fractions period by period, each using its coupon's reference period; the first interval uses *DSC = E − A*.
 - **Exactness:** day-count fractions and cash flows are `Fraction`s. Only discounting is inexact, and it runs in a private 50-digit Decimal context.
-- **Yield solver:** Newton steps inside a bisection bracket. Price is strictly decreasing and convex in yield, so the root is unique and convergence guaranteed.
-- **Vectorised engine:** a flat (CSR) cash-flow array priced with `np.add.reduceat`, and a per-bond safeguarded Newton. Unlike a padded matrix, it wastes no memory when bills share a book with 40-year bonds.
+- **Yield solver:** Newton inside a bisection bracket; price is strictly decreasing and convex in yield, so the root is unique and convergence guaranteed.
+- **Vectorised engine:** a flat (CSR) cash-flow array priced with `np.add.reduceat`, and a per-bond safeguarded Newton. No padding waste when bills share a book with 40-year bonds.
 - **Curve:** closed-form par bootstrap; log-linear discount factors stay positive.
 - **Demand:** ln Q = a − ε·ln(P/P\*) via OLS with HC1-robust intervals; revenue-optimal price P\*·ε/(ε−1).
 
@@ -32,7 +32,7 @@ A CLI and a FastAPI REST service (OpenAPI docs, batch endpoint). Numbers travel 
 
 **QuantLib 1.44 oracle** (about 1e-12): price, accrued, yield, duration, convexity, schedules, all seven day counts.
 
-**Edge cases tested:** 30/360 zero-day intervals; settlement on a coupon date, at maturity or before issue; stubs shorter than the ex-coupon period; negative yields and yields at or below −m; February and month-end rolls; NaN or negative prices (flagged, not crashing); arbitrage curves (rejected).
+**Edge cases tested:** 30/360 zero-day intervals; settlement on a coupon date, at maturity or before issue; stubs shorter than the ex-coupon period; negative yields and yields at or below −m; February and month-end rolls; NaN or negative prices (flagged); arbitrage curves (rejected).
 
 **Determinism and concurrency:** exact-engine output is bit-identical on amd64 and arm64 (verified in Docker); objects are immutable; parallel compilation matches serial exactly.
 
@@ -49,10 +49,10 @@ A CLI and a FastAPI REST service (OpenAPI docs, batch endpoint). Numbers travel 
 Single bond: exact price p50 1.0 ms / p99 10.9 ms; vectorised yield p50 108 µs / p99 146 µs (about 2,900× faster per bond). A cold `make run` in Docker takes 86 s.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-Exact compilation is about 1,000× slower than the kernel but runs once per bond. CSR saves memory, but pricing is memory-bandwidth-bound. **At 10× scale (200k bonds),** compiling takes about 22 s, blocking repricing. **Fixes:** cache schedules by term-sheet hash (they don't depend on settlement), add a float compile path for bullet bonds, shard books across workers, and use Numba or a GPU past the bandwidth limit.
+Exact compilation is about 1,000× slower than the kernel but runs once per bond; pricing is memory-bandwidth-bound. **At 10× scale (200k bonds),** compiling takes about 22 s, blocking repricing. **Fixes:** cache schedules by term-sheet hash (they don't depend on settlement), add a float compile path for bullet bonds, shard books across workers, and use Numba or a GPU past the bandwidth limit.
 
 ## 8. AI Assistance Audit Log
-**Tool:** Claude (Anthropic) via Claude Code. The full log is in `docs/AI_AUDIT_LOG.md`.
+**Tool:** Claude (Anthropic) via Claude Code; full log in `docs/AI_AUDIT_LOG.md`.
 - **Bug:** generated code discounted the first coupon over `yf(settlement, next coupon)`. 30/360 isn't additive (13 Mar → 31 May is 78 days, 31 May → 13 Jun is 13, the period is 90), so prices differed from QuantLib by up to 0.063. The randomized oracle test isolated it; fixed with DSC = E − A plus a regression test.
 - **Hallucination:** the AI claimed QuantLib orders the 30/360 US February rules differently and excluded those cases from testing. The real library disproved it; the exclusion was removed.
 - **Edge case:** Hypothesis found the ex-coupon check wrongly assumed the ex-date lies inside the accrual period; fixed.
