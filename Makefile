@@ -1,0 +1,36 @@
+IMAGE ?= bondengine:1.0.0
+.DEFAULT_GOAL := help
+.PHONY: help run local test test-thorough demo bench serve docker-serve clean
+
+help: ## List targets
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
+
+run: ## ONE COMMAND: build the pinned image and run tests + demo + benchmarks in Docker
+	docker build -t $(IMAGE) .
+	docker run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
+
+local: ## Same end-to-end run without Docker (needs uv)
+	uv sync --frozen
+	uv run sh scripts/run_all.sh
+
+test: ## Full test suite (derandomised Hypothesis, 100 examples/property)
+	uv run pytest
+
+test-thorough: ## Soak: 1500 Hypothesis examples per property
+	HYPOTHESIS_PROFILE=thorough uv run pytest
+
+demo: ## Price the sample book and write out/report.json
+	uv run bondengine demo
+
+bench: ## Latency/throughput benchmarks -> out/bench.json
+	uv run bondengine bench
+
+serve: ## REST API on http://127.0.0.1:8000/docs
+	uv run bondengine serve
+
+docker-serve: ## Production (runtime) image serving the REST API on :8000
+	docker build --target runtime -t $(IMAGE)-runtime .
+	docker run --rm -p 8000:8000 $(IMAGE)-runtime
+
+clean: ## Remove generated outputs
+	rm -rf out .pytest_cache .hypothesis .coverage
