@@ -1,6 +1,6 @@
 **Submission Header:** Problem 1 – High-Precision Bond Pricing Engine
-**Candidate Name:** [Full Name]
-**Institution & Roll Identifier:** [College Name | Roll Number]
+**Candidate Name:** Anisha Saha
+**Institution & Roll Identifier:** VIT Chennai | 23BCE1541
 **GitHub Repository Link:** [URL]
 **Target Commit Hash:** [SHA]
 
