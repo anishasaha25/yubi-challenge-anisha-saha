@@ -94,9 +94,7 @@ def generate_dates(ts: TermSheet) -> tuple[list[date], list[bool]]:
     return dates, regular
 
 
-def _reference_period(
-    ts: TermSheet, i: int, n: int, start: date, end: date, regular: bool
-) -> tuple[date, date]:
+def _reference_period(ts: TermSheet, i: int, n: int, start: date, end: date, regular: bool) -> tuple[date, date]:
     if ts.frequency == 0 or regular:
         return start, end
     months = 12 // ts.frequency

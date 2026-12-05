@@ -8,10 +8,10 @@ or more, would fail loudly.
 from datetime import date, timedelta
 
 import pytest
+import QuantLib as ql
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
-import QuantLib as ql
 from bondengine import pricing
 from bondengine.bond import Bond
 from bondengine.conventions.daycount import DayCount, year_fraction
@@ -60,7 +60,11 @@ def test_duration_and_convexity(bs, y):
     rate = ql_rate(ts, y, dc)
     a = pricing.analytics(b, s, repr(y))
     q_mod = ql.BondFunctions.duration(qb, rate, ql.Duration.Modified, qd(s))
-    q_mac = ql.BondFunctions.duration(qb, rate, ql.Duration.Macaulay, qd(s)) if ts.yield_compounding.value == "PERIODIC" else None
+    q_mac = (
+        ql.BondFunctions.duration(qb, rate, ql.Duration.Macaulay, qd(s))
+        if ts.yield_compounding.value == "PERIODIC"
+        else None
+    )
     q_conv = ql.BondFunctions.convexity(qb, rate, qd(s))
     assert float(a.modified_duration) == pytest.approx(q_mod, rel=1e-9, abs=1e-9)
     if q_mac is not None:
@@ -82,7 +86,9 @@ def test_yield_from_price(bs, clean):
     comp = ql.Continuous if ts.yield_compounding.value == "CONTINUOUS" else ql.Compounded
     freq = ql.Annual if comp == ql.Continuous else FREQ[ts.compounding_frequency]
     try:
-        q_y = ql.BondFunctions.bondYield(qb, ql.BondPrice(clean, ql.BondPrice.Clean), dc, comp, freq, qd(s), 1e-14, 500, 0.05)
+        q_y = ql.BondFunctions.bondYield(
+            qb, ql.BondPrice(clean, ql.BondPrice.Clean), dc, comp, freq, qd(s), 1e-14, 500, 0.05
+        )
     except RuntimeError:
         assume(False)  # QuantLib's solver failed to bracket; ours is checked elsewhere
     ours = float(pricing.yield_from_clean(b, s, repr(clean)))
@@ -98,12 +104,22 @@ def test_yield_from_price(bs, clean):
 )
 def test_schedule_generation_matches_quantlib_rules(issue, tenor, freq, stub, eom):
     mat = issue + timedelta(days=tenor)
-    ts = TermSheet(id="Q", coupon_rate="0.05", frequency=freq, issue_date=issue, maturity_date=mat,
-                   day_count="ACT/ACT ICMA", calendar="NULL", stub=stub, end_of_month=eom)
+    ts = TermSheet(
+        id="Q",
+        coupon_rate="0.05",
+        frequency=freq,
+        issue_date=issue,
+        maturity_date=mat,
+        day_count="ACT/ACT ICMA",
+        calendar="NULL",
+        stub=stub,
+        end_of_month=eom,
+    )
     rule = ql.DateGeneration.Backward if stub is Stub.SHORT_FIRST else ql.DateGeneration.Forward
     # QuantLib only honours EOM when the anchor date is month-end, as we do.
-    sched = ql.Schedule(qd(issue), qd(mat), ql.Period(12 // freq, ql.Months), ql.NullCalendar(),
-                        ql.Unadjusted, ql.Unadjusted, rule, eom)
+    sched = ql.Schedule(
+        qd(issue), qd(mat), ql.Period(12 // freq, ql.Months), ql.NullCalendar(), ql.Unadjusted, ql.Unadjusted, rule, eom
+    )
     ql_dates = [date(d.year(), d.month(), d.dayOfMonth()) for d in sched]
     ours, regular = generate_dates(ts)
     assert ours == ql_dates

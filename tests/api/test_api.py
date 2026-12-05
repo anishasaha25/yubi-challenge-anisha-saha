@@ -36,7 +36,10 @@ def test_exactly_one_quote_required():
 
 def test_invalid_termsheet_and_matured_bond_are_422():
     bad = {**TS, "frequency": 3}
-    assert client.post("/v1/analytics", json={"termsheet": bad, "settlement": "2026-12-07", "yield": 0.07}).status_code == 422
+    assert (
+        client.post("/v1/analytics", json={"termsheet": bad, "settlement": "2026-12-07", "yield": 0.07}).status_code
+        == 422
+    )
     r = client.post("/v1/analytics", json={"termsheet": TS, "settlement": "2040-01-01", "yield": 0.07})
     assert r.status_code == 422 and "matured" in r.json()["detail"]
 

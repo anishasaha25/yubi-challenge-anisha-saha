@@ -31,7 +31,9 @@ def test_single_bond_parity_with_exact_engine(bs, y):
     exact = pricing.analytics(b, s, y)
     r = fast.risk(book, np.array([float(y)]))
     assert abs(r["clean"][0] - float(exact.clean)) <= 1e-9 * max(1.0, float(exact.dirty))
-    assert abs(r["modified_duration"][0] - float(exact.modified_duration)) <= 1e-9 * max(1.0, float(exact.modified_duration))
+    assert abs(r["modified_duration"][0] - float(exact.modified_duration)) <= 1e-9 * max(
+        1.0, float(exact.modified_duration)
+    )
     assert abs(r["convexity"][0] - float(exact.convexity)) <= 1e-8 * max(1.0, float(exact.convexity))
 
 

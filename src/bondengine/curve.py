@@ -62,9 +62,7 @@ class ZeroCurve:
         return -np.diff(y) / np.diff(x)
 
     @classmethod
-    def bootstrap_par(
-        cls, tenors: Sequence[float], par_yields: Sequence[float], frequency: int = 2
-    ) -> ZeroCurve:
+    def bootstrap_par(cls, tenors: Sequence[float], par_yields: Sequence[float], frequency: int = 2) -> ZeroCurve:
         """Bootstrap from par yields at ``tenors`` (years).
 
         Tenors shorter than one coupon period are treated as money-market

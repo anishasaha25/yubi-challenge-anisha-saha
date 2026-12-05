@@ -113,7 +113,10 @@ def run_demo(data_dir: Path, out_dir: Path, verbose: bool = True) -> dict:
 
 
 def _print(report: dict) -> None:
-    hdr = f"{'bond':<26}{'clean':>11}{'accrued':>10}{'yield %':>9}{'YTW %':>8}{'ModDur':>8}{'Convex':>9}{'DV01':>8}{'Z bp':>8}"
+    hdr = (
+        f"{'bond':<26}{'clean':>11}{'accrued':>10}{'yield %':>9}{'YTW %':>8}"
+        f"{'ModDur':>8}{'Convex':>9}{'DV01':>8}{'Z bp':>8}"
+    )
     print(f"\nSettlement {report['settlement']}  (all prices per 100 outstanding)\n")
     print(hdr)
     print("-" * len(hdr))

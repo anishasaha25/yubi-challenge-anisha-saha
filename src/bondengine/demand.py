@@ -70,9 +70,7 @@ class DemandModel:
         }
 
 
-def fit_constant_elasticity(
-    prices: np.ndarray, fair_values: np.ndarray, quantities: np.ndarray
-) -> DemandModel:
+def fit_constant_elasticity(prices: np.ndarray, fair_values: np.ndarray, quantities: np.ndarray) -> DemandModel:
     p = np.asarray(prices, dtype=np.float64)
     f = np.asarray(fair_values, dtype=np.float64)
     q = np.asarray(quantities, dtype=np.float64)

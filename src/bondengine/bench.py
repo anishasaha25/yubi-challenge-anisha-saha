@@ -133,8 +133,8 @@ def summarize(res: dict) -> str:
     lines = [
         f"Benchmark ({res['environment']['machine']}, {res['environment']['cpu_count']} CPUs, "
         f"Python {res['environment']['python']}, NumPy {res['environment']['numpy']})",
-        f"  book: {res["dataset"]["bonds"]:,} bonds, {res["dataset"]["cash_flows"]:,} cash flows "
-        f"(avg {res["dataset"]["avg_flows_per_bond"]:.1f}/bond)",
+        f"  book: {res['dataset']['bonds']:,} bonds, {res['dataset']['cash_flows']:,} cash flows "
+        f"(avg {res['dataset']['avg_flows_per_bond']:.1f}/bond)",
         f"  compile (exact schedules, parallel): {res['compile']['bonds_per_sec']:,.0f} bonds/s",
     ]
     for k in ("book", big):
@@ -153,5 +153,7 @@ def summarize(res: dict) -> str:
         f"  single bond, vectorised engine: yield p50 {s['fast_yield_1_bond_book']['p50_us']:.0f}us "
         f"p99 {s['fast_yield_1_bond_book']['p99_us']:.0f}us"
     )
-    lines.append(f"  amortised speed-up, vectorised vs exact yield solve: {res['speedup_vectorised_vs_exact_yield']:,.0f}x")
+    lines.append(
+        f"  amortised speed-up, vectorised vs exact yield solve: {res['speedup_vectorised_vs_exact_yield']:,.0f}x"
+    )
     return "\n".join(lines)

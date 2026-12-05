@@ -39,3 +39,13 @@ markers = [
     "quantlib: independent-oracle parity tests against QuantLib",
     "slow: long-running stress tests",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["bondengine", "tests"]

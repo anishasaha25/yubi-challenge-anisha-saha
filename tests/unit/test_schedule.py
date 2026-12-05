@@ -44,8 +44,13 @@ def test_anchor_based_dates_do_not_decay():
         ts(frequency=12, issue_date=date(2025, 1, 31), maturity_date=date(2025, 7, 31), stub="SHORT_LAST")
     )
     assert dates == [
-        date(2025, 1, 31), date(2025, 2, 28), date(2025, 3, 31), date(2025, 4, 30),
-        date(2025, 5, 31), date(2025, 6, 30), date(2025, 7, 31),
+        date(2025, 1, 31),
+        date(2025, 2, 28),
+        date(2025, 3, 31),
+        date(2025, 4, 30),
+        date(2025, 5, 31),
+        date(2025, 6, 30),
+        date(2025, 7, 31),
     ]
 
 
@@ -104,8 +109,13 @@ def test_amortisation_and_conservation_of_principal():
 
 
 def test_coupon_step_up():
-    b = Bond(ts(issue_date=date(2025, 1, 15), maturity_date=date(2028, 1, 15),
-                coupon_steps=[{"start_date": "2026-07-15", "rate": "0.08"}]))
+    b = Bond(
+        ts(
+            issue_date=date(2025, 1, 15),
+            maturity_date=date(2028, 1, 15),
+            coupon_steps=[{"start_date": "2026-07-15", "rate": "0.08"}],
+        )
+    )
     rates = {p.accrual_start: p.rate for p in b.periods}
     assert rates[date(2026, 1, 15)] == F(6, 100)
     assert rates[date(2026, 7, 15)] == F(8, 100)

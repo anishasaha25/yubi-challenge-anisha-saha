@@ -1,11 +1,11 @@
 """Command-line interface.
 
-    bondengine demo      [--data data/sample] [--out out]
-    bondengine bench     [--n 20000] [--scale 50] [--workers N]
-    bondengine schedule  --termsheet FILE
-    bondengine price     --termsheet FILE --settlement YYYY-MM-DD --yield 0.0712
-    bondengine yield     --termsheet FILE --settlement YYYY-MM-DD --clean-price 101.25
-    bondengine serve     [--host 0.0.0.0] [--port 8000]
+bondengine demo      [--data data/sample] [--out out]
+bondengine bench     [--n 20000] [--scale 50] [--workers N]
+bondengine schedule  --termsheet FILE
+bondengine price     --termsheet FILE --settlement YYYY-MM-DD --yield 0.0712
+bondengine yield     --termsheet FILE --settlement YYYY-MM-DD --clean-price 101.25
+bondengine serve     [--host 0.0.0.0] [--port 8000]
 """
 
 from __future__ import annotations

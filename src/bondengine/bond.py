@@ -80,14 +80,18 @@ class Bond:
         ex = cur.ex_date is not None and cur.ex_date <= settlement
 
         if ex:
-            accrued = -cur.notional * cur.rate * year_fraction(
-                ts.day_count, settlement, cur.accrual_end, cur.ref_start, cur.ref_end
+            accrued = (
+                -cur.notional
+                * cur.rate
+                * year_fraction(ts.day_count, settlement, cur.accrual_end, cur.ref_start, cur.ref_end)
             )
         elif settlement == cur.accrual_start:
             accrued = Fraction(0)
         else:
-            accrued = cur.notional * cur.rate * year_fraction(
-                ts.day_count, cur.accrual_start, settlement, cur.ref_start, cur.ref_end
+            accrued = (
+                cur.notional
+                * cur.rate
+                * year_fraction(ts.day_count, cur.accrual_start, settlement, cur.ref_start, cur.ref_end)
             )
 
         amounts: list[Fraction] = []

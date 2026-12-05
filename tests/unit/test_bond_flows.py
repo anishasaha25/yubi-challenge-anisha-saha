@@ -11,8 +11,15 @@ from bondengine.termsheet import TermSheet
 
 
 def bond(**kw):
-    base = dict(id="B", coupon_rate="0.05", frequency=4, issue_date=date(2015, 1, 31),
-                maturity_date=date(2022, 12, 13), day_count="30/360", calendar="NULL")
+    base = dict(
+        id="B",
+        coupon_rate="0.05",
+        frequency=4,
+        issue_date=date(2015, 1, 31),
+        maturity_date=date(2022, 12, 13),
+        day_count="30/360",
+        calendar="NULL",
+    )
     base.update(kw)
     return Bond(TermSheet.model_validate(base))
 
@@ -61,11 +68,20 @@ def test_ex_coupon_window():
 
 
 def test_amortising_bond_prices_per_100_outstanding():
-    b = Bond(TermSheet.model_validate(dict(
-        id="A", coupon_rate="0.08", frequency=2, issue_date=date(2025, 1, 15), maturity_date=date(2029, 1, 15),
-        day_count="ACT/ACT ICMA", calendar="NULL",
-        amortization=[{"date": "2027-01-15", "amount": 25}],
-    )))
+    b = Bond(
+        TermSheet.model_validate(
+            dict(
+                id="A",
+                coupon_rate="0.08",
+                frequency=2,
+                issue_date=date(2025, 1, 15),
+                maturity_date=date(2029, 1, 15),
+                day_count="ACT/ACT ICMA",
+                calendar="NULL",
+                amortization=[{"date": "2027-01-15", "amount": 25}],
+            )
+        )
+    )
     s = date(2027, 1, 15)
     fs = b.flows(s)
     assert fs.outstanding == 75
@@ -74,11 +90,20 @@ def test_amortising_bond_prices_per_100_outstanding():
 
 
 def test_yield_to_worst_picks_call():
-    b = Bond(TermSheet.model_validate(dict(
-        id="C", coupon_rate="0.09", frequency=1, issue_date=date(2022, 11, 30), maturity_date=date(2032, 11, 30),
-        day_count="ACT/365F", calendar="NULL",
-        call_schedule=[{"date": "2027-11-30", "price": 101}, {"date": "2030-11-30", "price": 100}],
-    )))
+    b = Bond(
+        TermSheet.model_validate(
+            dict(
+                id="C",
+                coupon_rate="0.09",
+                frequency=1,
+                issue_date=date(2022, 11, 30),
+                maturity_date=date(2032, 11, 30),
+                day_count="ACT/365F",
+                calendar="NULL",
+                call_schedule=[{"date": "2027-11-30", "price": 101}, {"date": "2030-11-30", "price": 100}],
+            )
+        )
+    )
     s = date(2026, 12, 7)
     w = pricing.yield_to_worst(b, s, "105")  # premium bond: worst is an early call
     assert w.workout_date == date(2027, 11, 30)

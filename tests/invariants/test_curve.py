@@ -71,8 +71,15 @@ def test_curve_shape_properties(curve):
 
 
 def test_zspread_round_trip(curve):
-    ts = TermSheet(id="Z", coupon_rate="0.0725", frequency=2, issue_date=date(2024, 3, 1),
-                   maturity_date=date(2034, 3, 1), day_count="30/360", calendar="IN")
+    ts = TermSheet(
+        id="Z",
+        coupon_rate="0.0725",
+        frequency=2,
+        issue_date=date(2024, 3, 1),
+        maturity_date=date(2034, 3, 1),
+        day_count="30/360",
+        calendar="IN",
+    )
     b = Bond(ts)
     s = date(2026, 12, 7)
     for z in (-0.005, 0.0, 0.0125, 0.05):

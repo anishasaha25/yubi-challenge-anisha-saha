@@ -91,9 +91,7 @@ class TermSheet(_Frozen):
                 raise ValueError("a zero-coupon bond cannot amortize")
             if self.first_coupon_date is not None:
                 raise ValueError("a zero-coupon bond has no first_coupon_date")
-        if self.first_coupon_date is not None and not (
-            self.issue_date < self.first_coupon_date <= self.maturity_date
-        ):
+        if self.first_coupon_date is not None and not (self.issue_date < self.first_coupon_date <= self.maturity_date):
             raise ValueError("first_coupon_date must lie in (issue_date, maturity_date]")
 
         _strictly_increasing([a.date for a in self.amortization], "amortization dates")

@@ -46,8 +46,19 @@ def ql_bond(ts: TermSheet) -> tuple[ql.FixedRateBond, ql.DayCounter]:
     dc = DC[ts.day_count.value]
     ex = ql.Period(ts.ex_coupon_days, ql.Days) if ts.ex_coupon_days else ql.Period()
     bond = ql.FixedRateBond(
-        0, 100.0, sched, [float(ts.coupon_rate)], dc, ql.Unadjusted, float(ts.redemption),
-        qd(ts.issue_date), ql.NullCalendar(), ex, ql.NullCalendar(), ql.Unadjusted, False,
+        0,
+        100.0,
+        sched,
+        [float(ts.coupon_rate)],
+        dc,
+        ql.Unadjusted,
+        float(ts.redemption),
+        qd(ts.issue_date),
+        ql.NullCalendar(),
+        ex,
+        ql.NullCalendar(),
+        ql.Unadjusted,
+        False,
     )
     return bond, dc
 

@@ -99,8 +99,16 @@ def test_par_bond_prices_at_par_on_coupon_dates(start, freq, n_periods, cpn_bp, 
 
     months = 12 // freq
     mat = add_months(start, months * n_periods, eom)
-    ts = TermSheet(id="P", coupon_rate=D(cpn_bp) / 10000, frequency=freq, issue_date=start,
-                   maturity_date=mat, day_count=DayCount.ACT_ACT_ICMA, calendar="NULL", end_of_month=eom)
+    ts = TermSheet(
+        id="P",
+        coupon_rate=D(cpn_bp) / 10000,
+        frequency=freq,
+        issue_date=start,
+        maturity_date=mat,
+        day_count=DayCount.ACT_ACT_ICMA,
+        calendar="NULL",
+        end_of_month=eom,
+    )
     b = Bond(ts)
     assume(all(p.regular for p in b.periods))
     for p in b.periods[:: max(1, len(b.periods) // 4)]:

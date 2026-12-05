@@ -47,8 +47,18 @@ def test_callable_ytw_in_sample(sample_dir):
 
 def test_price_yield_schedule_commands(tmp_path, capsys):
     f = tmp_path / "b.json"
-    f.write_text(json.dumps({"id": "C", "coupon_rate": 0.07, "frequency": 2, "issue_date": "2024-01-15",
-                             "maturity_date": "2029-01-15", "day_count": "30/360"}))
+    f.write_text(
+        json.dumps(
+            {
+                "id": "C",
+                "coupon_rate": 0.07,
+                "frequency": 2,
+                "issue_date": "2024-01-15",
+                "maturity_date": "2029-01-15",
+                "day_count": "30/360",
+            }
+        )
+    )
     assert main(["price", "--termsheet", str(f), "--settlement", "2026-01-15", "--yield", "0.07"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["clean_price"] == "100.000000000000"
@@ -60,7 +70,17 @@ def test_price_yield_schedule_commands(tmp_path, capsys):
 
 def test_cli_reports_errors_with_exit_code_2(tmp_path, capsys):
     f = tmp_path / "b.json"
-    f.write_text(json.dumps({"id": "C", "coupon_rate": 0.07, "frequency": 2, "issue_date": "2024-01-15",
-                             "maturity_date": "2029-01-15", "day_count": "30/360"}))
+    f.write_text(
+        json.dumps(
+            {
+                "id": "C",
+                "coupon_rate": 0.07,
+                "frequency": 2,
+                "issue_date": "2024-01-15",
+                "maturity_date": "2029-01-15",
+                "day_count": "30/360",
+            }
+        )
+    )
     assert main(["price", "--termsheet", str(f), "--settlement", "2030-01-01", "--yield", "0.07"]) == 2
     assert "matured" in capsys.readouterr().err

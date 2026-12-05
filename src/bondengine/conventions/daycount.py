@@ -67,9 +67,7 @@ def _act_act_isda(d1: date, d2: date) -> Fraction:
     b1 = 366 if is_leap(y1) else 365
     b2 = 366 if is_leap(y2) else 365
     return (
-        Fraction(y2 - y1 - 1)
-        + Fraction((date(y1 + 1, 1, 1) - d1).days, b1)
-        + Fraction((d2 - date(y2, 1, 1)).days, b2)
+        Fraction(y2 - y1 - 1) + Fraction((date(y1 + 1, 1, 1) - d1).days, b1) + Fraction((d2 - date(y2, 1, 1)).days, b2)
     )
 
 
@@ -100,9 +98,7 @@ def _act_act_icma(d1: date, d2: date, ref_start: date | None, ref_end: date | No
         # Long first period: the part before ref_start uses the previous notional period.
         prev_ref = add_months(ref_start, -months)
         if d2 > ref_start:
-            return _act_act_icma(d1, ref_start, prev_ref, ref_start) + _act_act_icma(
-                ref_start, d2, ref_start, ref_end
-            )
+            return _act_act_icma(d1, ref_start, prev_ref, ref_start) + _act_act_icma(ref_start, d2, ref_start, ref_end)
         return _act_act_icma(d1, d2, prev_ref, ref_start)
 
     # Long last period: roll forward whole notional periods past ref_end.

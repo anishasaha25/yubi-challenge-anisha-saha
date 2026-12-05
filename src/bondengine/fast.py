@@ -168,7 +168,9 @@ def solve_yields(
 # ---------------------------------------------------------------------------
 
 
-def _compile_chunk(args: tuple[list[dict], date]) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def _compile_chunk(
+    args: tuple[list[dict], date],
+) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     from .termsheet import TermSheet
 
     raw, settlement = args
@@ -178,7 +180,9 @@ def _compile_chunk(args: tuple[list[dict], date]) -> tuple[list[str], np.ndarray
     return list(book.ids), book.amounts, book.times, counts, book.accrued, book.m
 
 
-def compile_book_parallel(termsheets: Sequence, settlement: date, workers: int | None = None, chunk: int = 2000) -> Book:
+def compile_book_parallel(
+    termsheets: Sequence, settlement: date, workers: int | None = None, chunk: int = 2000
+) -> Book:
     """Compile term sheets into a Book using a process pool (order preserved)."""
     import os
     from concurrent.futures import ProcessPoolExecutor
