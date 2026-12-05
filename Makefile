@@ -1,4 +1,6 @@
 IMAGE ?= bondengine:1.0.0
+# Use docker from PATH; fall back to Docker Desktop's bundled CLI on macOS.
+DOCKER ?= $(shell command -v docker 2>/dev/null || echo /Applications/Docker.app/Contents/Resources/bin/docker)
 .DEFAULT_GOAL := help
 .PHONY: help run local test test-thorough demo bench serve docker-serve clean
 
@@ -6,8 +8,8 @@ help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
 
 run: ## ONE COMMAND: build the pinned image and run tests + demo + benchmarks in Docker
-	docker build -t $(IMAGE) .
-	docker run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
+	$(DOCKER) build -t $(IMAGE) .
+	$(DOCKER) run --rm -v "$(CURDIR)/out:/app/out" $(IMAGE)
 
 local: ## Same end-to-end run without Docker (needs uv)
 	uv sync --frozen
@@ -29,8 +31,8 @@ serve: ## REST API on http://127.0.0.1:8000/docs
 	uv run bondengine serve
 
 docker-serve: ## Production (runtime) image serving the REST API on :8000
-	docker build --target runtime -t $(IMAGE)-runtime .
-	docker run --rm -p 8000:8000 $(IMAGE)-runtime
+	$(DOCKER) build --target runtime -t $(IMAGE)-runtime .
+	$(DOCKER) run --rm -p 8000:8000 $(IMAGE)-runtime
 
 clean: ## Remove generated outputs
 	rm -rf out .pytest_cache .hypothesis .coverage

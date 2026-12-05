@@ -24,7 +24,7 @@ This builds the pinned image and runs `scripts/run_all.sh`:
 2. Prices the sample evaluation book in `data/sample/` and writes `out/report.json`.
 3. Runs the benchmarks and writes `out/bench.json`.
 
-On a 10-core laptop it finishes in about 35 s once the image is built, well within the 3-minute limit.
+Verified with Docker 29.10 on a 10-CPU Apple Silicon laptop: a **cold** `make run` (pull, build and run with nothing cached) takes **86 s** in total, and a warm run about 41 s, inside the 3-minute limit. The image was also built and run for **linux/amd64**: all tests pass there too.
 
 Without Docker you need [uv](https://docs.astral.sh/uv/). This gives the same run against the same lockfile:
 
@@ -180,6 +180,10 @@ Hypothesis runs derandomised, so every run sees the same examples and the suite 
 | Vectorised yield (1-bond book) | 108 µs | 146 µs |
 
 Amortised over a book, the vectorised yield solve is about 2,900× faster per bond than the exact engine. Your numbers will vary by machine; `out/bench.json` records the environment for every run.
+
+Inside the Docker container on the same laptop (Linux VM, aarch64), the hot path is about 30% slower: pricing 2.4–2.6M bonds/s, yields 230–240k bonds/s, compile 6.7k bonds/s.
+
+**Cross-architecture determinism (verified).** The exact engine's output for the whole sample book is **bit-identical on linux/amd64 and linux/arm64**: 171 fields, compared as 50-digit strings. Float64 paths (the vectorised engine and the demand fit) differ across architectures by at most 1–2 units in the last digit (about 4e-16 relative), because `exp` and `log` are implemented differently on each CPU. That is exactly why the exact engine is the reference.
 
 ---
 

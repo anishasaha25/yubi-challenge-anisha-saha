@@ -11,10 +11,10 @@ Turn a term sheet and a quote into a price, yield and risk measures that are det
 1. A desk submits a JSON term sheet. Strict validation rejects bad input up front.
 2. The engine compiles it once into an exact cash-flow schedule.
 3. Given a settlement date and a price or yield, it returns clean and dirty price, accrued interest, yield-to-maturity and yield-to-worst, duration, convexity, DV01, and Z-spread over a bootstrapped curve.
-4. The vectorised engine reprices whole books per tick.
+4. The vectorised engine reprices books per tick.
 5. From fill data, it estimates the price elasticity of demand.
 
-**Trade-off:** two engines. The exact one (rational and 50-digit Decimal arithmetic) gives auditability; the float64 one gives throughput. Tests enforce parity between them.
+**Trade-off:** two engines: exact (rational and 50-digit Decimal) for auditability, float64 for throughput, with parity enforced by tests.
 
 ## 3. User Interface
 A CLI and a FastAPI REST service (OpenAPI docs, batch endpoint). Numbers travel as strings, preserving 50-digit precision.
@@ -22,19 +22,19 @@ A CLI and a FastAPI REST service (OpenAPI docs, batch endpoint). Numbers travel 
 ## 4. System Architecture & Technical Approach
 **Formulation (ICMA street convention):** Dirty = Σ CFₖ(1+y/m)^(−m·Tₖ). Tₖ adds up day-count fractions period by period, each using its coupon's reference period; the first interval uses *DSC = E − A*.
 - **Exactness:** day-count fractions and cash flows are `Fraction`s. Only discounting is inexact, and it runs in a private 50-digit Decimal context.
-- **Yield solver:** Newton steps inside a bisection bracket. Price strictly falls as yield rises and is convex, so the root is unique and convergence is guaranteed.
+- **Yield solver:** Newton steps inside a bisection bracket. Price is strictly decreasing and convex in yield, so the root is unique and convergence guaranteed.
 - **Vectorised engine:** a flat (CSR) cash-flow array priced with `np.add.reduceat`, and a per-bond safeguarded Newton. Unlike a padded matrix, it wastes no memory when bills share a book with 40-year bonds.
 - **Curve:** closed-form par bootstrap; log-linear discount factors stay positive.
-- **Demand:** ln Q = a − ε·ln(P/P\*), fitted by OLS with robust (HC1) confidence intervals. The revenue-optimal price is P\*·ε/(ε−1).
+- **Demand:** ln Q = a − ε·ln(P/P\*) via OLS with HC1-robust intervals; revenue-optimal price P\*·ε/(ε−1).
 
 ## 5. Invariants, Concurrency & Edge Conditions
 **Tested on generated bonds (Hypothesis plus seeded sweeps):** yield round trip to 1e-25; price strictly decreasing and convex in yield; duration and convexity match finite differences; par bonds price at exactly 100 on coupon dates; principal is conserved; every positive price has one yield; bit-identical reruns; vectorised engine within 1e-9 of exact.
 
-**QuantLib 1.44 oracle** (to about 1e-12): price, accrued interest, yield, duration, convexity, schedules and all seven day counts.
+**QuantLib 1.44 oracle** (about 1e-12): price, accrued, yield, duration, convexity, schedules, all seven day counts.
 
 **Edge cases tested:** 30/360 zero-day intervals; settlement on a coupon date, at maturity or before issue; stubs shorter than the ex-coupon period; negative yields and yields at or below −m; February and month-end rolls; NaN or negative prices (flagged, not crashing); arbitrage curves (rejected).
 
-**Concurrency:** immutable objects, a private Decimal context, and parallel compilation bit-identical to serial.
+**Determinism and concurrency:** exact-engine output is bit-identical on amd64 and arm64 (verified in Docker); objects are immutable; parallel compilation matches serial exactly.
 
 ## 6. Empirical Benchmarks
 10-CPU arm64 machine, Python 3.12.16, NumPy 2.5.5; 20,000 seeded synthetic bonds across all conventions (52.5 cash flows each on average).
@@ -46,7 +46,7 @@ A CLI and a FastAPI REST service (OpenAPI docs, batch endpoint). Numbers travel 
 | Full risk | 2.9M bonds/s |
 | Exact compile | 9.1k bonds/s |
 
-Single bond: exact price p50 1.0 ms / p99 10.9 ms; vectorised yield p50 108 µs / p99 146 µs (about 2,900× faster per bond).
+Single bond: exact price p50 1.0 ms / p99 10.9 ms; vectorised yield p50 108 µs / p99 146 µs (about 2,900× faster per bond). A cold `make run` in Docker takes 86 s.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 Exact compilation is about 1,000× slower than the kernel but runs once per bond. CSR saves memory, but pricing is memory-bandwidth-bound. **At 10× scale (200k bonds),** compiling takes about 22 s, blocking repricing. **Fixes:** cache schedules by term-sheet hash (they don't depend on settlement), add a float compile path for bullet bonds, shard books across workers, and use Numba or a GPU past the bandwidth limit.
