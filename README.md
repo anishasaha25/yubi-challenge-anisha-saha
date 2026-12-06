@@ -1,4 +1,4 @@
-# bondengine: a deterministic, high-throughput bond pricing engine
+# Bondengine: a deterministic, high-throughput bond pricing engine
 
 Yubi Engineering Campus Challenge, **Problem 1: High-Precision Bond Pricing Engine**.
 
