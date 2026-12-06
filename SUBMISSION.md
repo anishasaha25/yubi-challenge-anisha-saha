@@ -1,8 +1,9 @@
-**Submission Header:** Problem 1 – High-Precision Bond Pricing Engine
-**Candidate Name:** Anisha Saha
-**Institution & Roll Identifier:** Vellore Institute of Techbology | 23BCE1541
-**GitHub Repository Link:** [yubi-challenge-anisha-saha.](https://github.com/anishasaha25/yubi-challenge-anisha-saha.)
+**Submission Header:** Problem 1 – High-Precision Bond Pricing Engine<br>
+**Candidate Name:** Anisha Saha<br>
+**Institution & Roll Identifier:** Vellore Institute of Technology | 23BCE1541<br>
+**GitHub Repository Link:** [yubi-challenge-anisha-saha](https://github.com/anishasaha25/yubi-challenge-anisha-saha)<br>
 **Target Commit Hash:** `e768e3e9027eb780590da61980d8fe0ccac0833d`
+
 
 1. **Problem Definition**
    - Price fixed-income term sheets deterministically and quickly while respecting day counts, stubs, coupon schedules, ex-coupon rules, amortisation and calls. Convention errors can produce plausible but wrong prices, so results are checked against independent and official figures.
